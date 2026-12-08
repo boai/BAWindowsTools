@@ -1,0 +1,43 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Channel Condition="'$(Channel)' == ''">Full</Channel>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Channel)' == 'Store'">
+    <DefineConstants>$(DefineConstants);STORE_CHANNEL</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent2" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+    <PackageReference Include="AvaloniaUI.DiagnosticsSupport">
+      <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
+      <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="..\..\rules\core\cleaner.rules.json"
+             Link="rules/core/cleaner.rules.json"
+             CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BAWindowsTools.Core\BAWindowsTools.Core.csproj" />
+    <ProjectReference Include="..\BAWindowsTools.Sdk\BAWindowsTools.Sdk.csproj" />
+    <ProjectReference Include="..\BAWindowsTools.Platform.Windows\BAWindowsTools.Platform.Windows.csproj" />
+    <ProjectReference Include="..\BAWindowsTools.Platform.Mac\BAWindowsTools.Platform.Mac.csproj" />
+    <ProjectReference Include="..\BAWindowsTools.Modules.Cleaner\BAWindowsTools.Modules.Cleaner.csproj" />
+    <ProjectReference Include="..\BAWindowsTools.Modules.Debloat\BAWindowsTools.Modules.Debloat.csproj" />
+    <ProjectReference Include="..\BAWindowsTools.Modules.Photos\BAWindowsTools.Modules.Photos.csproj" />
+    <ProjectReference Include="..\BAWindowsTools.Modules.Disk\BAWindowsTools.Modules.Disk.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,74 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:BAWindowsTools.App.ViewModels"
+        mc:Ignorable="d" d:DesignWidth="1120" d:DesignHeight="760"
+        x:Class="BAWindowsTools.App.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="BAWindowsTools"
+        Width="1120"
+        Height="760"
+        MinWidth="920"
+        MinHeight="600"
+        WindowStartupLocation="CenterScreen">
+    <Grid ColumnDefinitions="260,*">
+        <Border Grid.Column="0"
+                Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}"
+                BorderThickness="0,0,1,0">
+            <DockPanel Margin="16">
+                <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="4,8,4,20">
+                    <TextBlock Text="BAWindowsTools" FontSize="20" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding PlatformText}"
+                               FontSize="11"
+                               Opacity="0.65"
+                               TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                        <Border BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}"
+                                BorderThickness="1"
+                                CornerRadius="10"
+                                Padding="8,2">
+                            <TextBlock Text="{Binding ChannelText}" FontSize="11" />
+                        </Border>
+                        <TextBlock Text="{Binding ModuleCountText}"
+                                   FontSize="11"
+                                   Opacity="0.65"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </StackPanel>
+
+                <TextBlock DockPanel.Dock="Bottom"
+                           Text="M1 · 组件化骨架"
+                           FontSize="11"
+                           Opacity="0.5"
+                           Margin="4,8,0,0" />
+
+                <ListBox ItemsSource="{Binding Modules}"
+                         SelectedItem="{Binding SelectedModule}"
+                         Background="Transparent"
+                         BorderThickness="0">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ModuleItemViewModel">
+                            <StackPanel Spacing="3" Margin="4,6">
+                                <TextBlock Text="{Binding Name}"
+                                           FontSize="14"
+                                           FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding Description}"
+                                           FontSize="11"
+                                           Opacity="0.65"
+                                           TextWrapping="Wrap" />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Text="{Binding StateText}" FontSize="10" Opacity="0.7" />
+                                    <TextBlock Text="{Binding StoreText}" FontSize="10" Opacity="0.7" />
+                                </StackPanel>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
+
+        <ContentControl Grid.Column="1" Content="{Binding CurrentPage}" />
+    </Grid>
+</Window>

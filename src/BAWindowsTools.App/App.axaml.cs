@@ -1,0 +1,123 @@
+using System;
+using System.IO;
+
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Markup.Xaml;
+
+using BAWindowsTools.App.ViewModels;
+using BAWindowsTools.Core;
+using BAWindowsTools.Core.ChangeJournal;
+using BAWindowsTools.Core.Ipc;
+using BAWindowsTools.Core.Logging;
+using BAWindowsTools.Core.Modules;
+using BAWindowsTools.Core.Quarantine;
+using BAWindowsTools.Core.Rules;
+using BAWindowsTools.Core.Settings;
+using BAWindowsTools.Modules.Cleaner;
+using BAWindowsTools.Modules.Debloat;
+using BAWindowsTools.Modules.Disk;
+using BAWindowsTools.Modules.Photos;
+using BAWindowsTools.Platform.Mac;
+using BAWindowsTools.Platform.Windows;
+using BAWindowsTools.Sdk;
+
+using Microsoft.Extensions.DependencyInjection;
+
+namespace BAWindowsTools.App;
+
+public partial class App : Application
+{
+    private ServiceProvider? _services;
+
+    public override void Initialize()
+    {
+        AvaloniaXamlLoader.Load(this);
+    }
+
+    public override void OnFrameworkInitializationCompleted()
+    {
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            var platform = CreatePlatformInfo();
+            var dataRoot = AppDataPaths.GetRoot();
+            Directory.CreateDirectory(dataRoot);
+
+            IChangeJournal journal = new FileChangeJournal(Path.Combine(dataRoot, "changes.jsonl"));
+            IQuarantineService quarantine = new FileQuarantineService(Path.Combine(dataRoot, "quarantine"));
+            IModuleLoggerFactory loggerFactory = new FileModuleLoggerFactory(Path.Combine(dataRoot, "logs"));
+            IModuleSettingsFactory settingsFactory = new ModuleSettingsFactory(Path.Combine(dataRoot, "settings"));
+            IElevationBroker helper = new NamedPipeHelperClient(HelperPipeNames.Default);
+
+            _services = new ServiceCollection()
+                .AddSingleton<IPlatformInfo>(platform)
+                .AddSingleton(journal)
+                .AddSingleton(quarantine)
+                .AddSingleton(helper)
+                .BuildServiceProvider();
+
+#if STORE_CHANNEL
+            var channel = ModuleChannel.Store;
+#else
+            var channel = ModuleChannel.Full;
+#endif
+            var host = new ModuleHost(
+                _services,
+                loggerFactory,
+                settingsFactory,
+                platform,
+                channel,
+                new Version(1, 0));
+
+            var ruleStore = new JsonRuleStore(Path.Combine(
+                AppContext.BaseDirectory,
+                "rules",
+                "core",
+                "cleaner.rules.json"));
+            var cleanerService = new CleanerService(
+                ruleStore,
+                quarantine,
+                journal,
+                platform,
+                channel,
+                loggerFactory.Create(CleanerService.ModuleId));
+            var cleanerPage = new CleanerPageViewModel(cleanerService);
+            var pageFactory = new PageViewModelFactory(cleanerPage);
+
+            IModule[] modules =
+            [
+                new CleanerModule(cleanerService),
+                new DebloatModule(),
+                new PhotosModule(),
+                new DiskModule()
+            ];
+
+#if STORE_CHANNEL
+            modules = modules.Where(module => module.Manifest.StoreSafe).ToArray();
+#endif
+
+            host.LoadAsync(modules).AsTask().GetAwaiter().GetResult();
+
+            var channelName = channel == ModuleChannel.Full ? "完整版" : "Store 版";
+            desktop.MainWindow = new MainWindow
+            {
+                DataContext = new MainWindowViewModel(host.Modules, platform, channelName, pageFactory)
+            };
+
+            desktop.ShutdownRequested += (_, _) =>
+            {
+                host.ShutdownAsync().AsTask().GetAwaiter().GetResult();
+                _services?.Dispose();
+            };
+        }
+
+        base.OnFrameworkInitializationCompleted();
+    }
+
+    private static IPlatformInfo CreatePlatformInfo()
+    {
+        return OperatingSystem.IsWindows()
+            ? new WindowsPlatformInfo()
+            : new MacPlatformInfo();
+    }
+}

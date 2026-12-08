@@ -1,0 +1,56 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:BAWindowsTools.App.ViewModels"
+             x:Class="BAWindowsTools.App.Views.ModuleOverviewView"
+             x:DataType="vm:ModuleOverviewViewModel">
+    <ScrollViewer>
+        <StackPanel Margin="32,28" Spacing="18">
+            <TextBlock Text="{Binding Module.Name}" FontSize="28" FontWeight="Bold" />
+            <TextBlock Text="{Binding Module.Description}"
+                       FontSize="14"
+                       Opacity="0.75"
+                       TextWrapping="Wrap" />
+
+            <Border Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                    BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    Padding="20">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="模块状态" FontSize="16" FontWeight="SemiBold" />
+                    <Grid ColumnDefinitions="140,*"
+                          RowDefinitions="Auto,Auto,Auto,Auto"
+                          RowSpacing="8">
+                        <TextBlock Text="状态" Opacity="0.6" />
+                        <TextBlock Grid.Column="1" Text="{Binding Module.StateText}" />
+
+                        <TextBlock Grid.Row="1" Text="版本" Opacity="0.6" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Module.VersionText}" />
+
+                        <TextBlock Grid.Row="2" Text="Store" Opacity="0.6" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Module.StoreText}" />
+
+                        <TextBlock Grid.Row="3" Text="权限" Opacity="0.6" />
+                        <TextBlock Grid.Row="3"
+                                   Grid.Column="1"
+                                   Text="{Binding Module.PermissionsText}"
+                                   TextWrapping="Wrap" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Border Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                    BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    Padding="20">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="功能开发中" FontSize="16" FontWeight="SemiBold" />
+                    <TextBlock Text="M1 先打通 SDK 契约、模块加载、变更中心、隔离区与 Helper IPC；该模块页面在后续里程碑接入。"
+                               TextWrapping="Wrap"
+                               Opacity="0.75" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

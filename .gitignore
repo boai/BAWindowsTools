@@ -1,0 +1,110 @@
+# ========== .NET / C# ==========
+[Bb]in/
+[Oo]bj/
+[Oo]ut/
+artifacts/
+publish/
+TestResults/
+BenchmarkDotNet.Artifacts/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.nupkg
+*.snupkg
+*.binlog
+*.trx
+*.coverage
+*.coveragexml
+coverage/
+project.lock.json
+project.fragment.lock.json
+*.DotSettings.user
+.vs/
+*.VC.db
+*.VC.opendb
+ipch/
+
+# ========== IDE / 编辑器 ==========
+.idea/
+.vscode/
+.fleet/
+.history/
+*.swp
+*.swo
+*~
+.#*
+*.orig
+*.rej
+
+# ========== 前端（Tauri / Web UI 备用） ==========
+node_modules/
+dist/
+.vite/
+.turbo/
+.next/
+.svelte-kit/
+*.tsbuildinfo
+pnpm-debug.log*
+npm-debug.log*
+yarn-error.log*
+
+# ========== Rust（性能核心备用） ==========
+target/
+
+# ========== Python（AI 脚本备用） ==========
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# ========== AI 模型（体积大，按需下载） ==========
+*.onnx
+*.gguf
+*.safetensors
+/ai-models/
+/model-cache/
+
+# ========== 签名与本地配置（绝不提交） ==========
+*.pfx
+*.snk
+*.p12
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+secrets.json
+*.secrets.json
+CLAUDE.local.md
+.claude/settings.local.json
+
+# ========== 安装包 / 发布产物 ==========
+releases/
+*.msi
+*.msix
+*.msixbundle
+*.msixupload
+*.appx
+*.appxbundle
+*.appxupload
+
+# ========== 系统文件 ==========
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# ========== 日志 / 临时文件 ==========
+*.log
+*.tmp
+*.cache
+
+# ========== OMC 运行状态（skills 可提交） ==========
+.omc/*
+!.omc/skills/
+!.omc/skills/**

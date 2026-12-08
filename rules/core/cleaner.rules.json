@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "rulesetVersion": "2026.12.1",
+  "rules": [
+    {
+      "id": "system.temp.user",
+      "name": "用户临时文件",
+      "risk": "Safe",
+      "roots": ["%TEMP%"],
+      "includePatterns": ["*"],
+      "excludePatterns": [],
+      "fileAgeDays": 1,
+      "storeSafe": true,
+      "deleteMode": "Quarantine",
+      "description": "当前用户临时目录中超过 1 天的文件"
+    },
+    {
+      "id": "system.temp.windows",
+      "name": "Windows 临时目录",
+      "risk": "Caution",
+      "roots": ["%SystemRoot%\\Temp"],
+      "includePatterns": ["*"],
+      "fileAgeDays": 7,
+      "requiresElevation": true,
+      "storeSafe": false,
+      "deleteMode": "Quarantine",
+      "description": "系统临时目录中超过 7 天的文件，需要管理员权限"
+    },
+    {
+      "id": "system.thumbnails",
+      "name": "缩略图缓存",
+      "risk": "Caution",
+      "roots": ["%LOCALAPPDATA%\\Microsoft\\Windows\\Explorer"],
+      "includePatterns": ["thumbcache_*.db", "iconcache_*.db"],
+      "fileAgeDays": 7,
+      "storeSafe": true,
+      "deleteMode": "Quarantine",
+      "description": "资源管理器缩略图/图标缓存，系统会重建"
+    },
+    {
+      "id": "system.crashdumps",
+      "name": "崩溃转储",
+      "risk": "Caution",
+      "roots": ["%LOCALAPPDATA%\\CrashDumps"],
+      "includePatterns": ["*.dmp"],
+      "fileAgeDays": 7,
+      "storeSafe": true,
+      "deleteMode": "Quarantine",
+      "description": "应用崩溃转储文件"
+    },
+    {
+      "id": "browser.edge.cache",
+      "name": "Edge 缓存",
+      "risk": "Safe",
+      "roots": [
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\Default\\Cache",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\Default\\Code Cache",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\Default\\GPUCache"
+      ],
+      "includePatterns": ["*"],
+      "fileAgeDays": 1,
+      "storeSafe": true,
+      "deleteMode": "Quarantine",
+      "description": "Edge 默认配置的缓存目录"
+    },
+    {
+      "id": "browser.chrome.cache",
+      "name": "Chrome 缓存",
+      "risk": "Safe",
+      "roots": [
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default\\Cache",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default\\Code Cache",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default\\GPUCache"
+      ],
+      "includePatterns": ["*"],
+      "fileAgeDays": 1,
+      "storeSafe": true,
+      "deleteMode": "Quarantine",
+      "description": "Chrome 默认配置的缓存目录"
+    },
+    {
+      "id": "system.wu.download",
+      "name": "Windows 更新下载缓存",
+      "risk": "Caution",
+      "roots": ["%SystemRoot%\\SoftwareDistribution\\Download"],
+      "includePatterns": ["*"],
+      "fileAgeDays": 7,
+      "requiresElevation": true,
+      "storeSafe": false,
+      "deleteMode": "Quarantine",
+      "description": "更新完成后可清理，正在更新时请跳过"
+    }
+  ]
+}
