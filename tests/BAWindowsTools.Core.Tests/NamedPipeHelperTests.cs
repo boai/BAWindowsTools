@@ -32,16 +32,21 @@ public sealed class NamedPipeHelperTests
             _output.WriteLine("server: waiting for connection");
             server.WaitForConnection();
             _output.WriteLine("server: connected");
+            _output.WriteLine("server: creating reader");
 
             using var reader = new StreamReader(
                 server,
                 Encoding.UTF8,
                 detectEncodingFromByteOrderMarks: false,
                 leaveOpen: true);
+            _output.WriteLine("server: reader created");
+            _output.WriteLine("server: creating writer");
+
             using var writer = new StreamWriter(server, Encoding.UTF8, leaveOpen: true)
             {
                 AutoFlush = true
             };
+            _output.WriteLine("server: writer created");
 
             _output.WriteLine("server: processing");
             HelperProtocolService
