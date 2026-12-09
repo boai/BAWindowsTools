@@ -38,11 +38,14 @@
                     </StackPanel>
                 </StackPanel>
 
-                <TextBlock DockPanel.Dock="Bottom"
-                           Text="M1 · 组件化骨架"
-                           FontSize="11"
-                           Opacity="0.5"
-                           Margin="4,8,0,0" />
+                <StackPanel DockPanel.Dock="Bottom" Spacing="6" Margin="4,8,0,0">
+                    <TextBlock Text="{Binding VersionText}"
+                               FontSize="11"
+                               Opacity="0.5" />
+                    <Button Content="关于与更新"
+                            HorizontalAlignment="Stretch"
+                            Command="{Binding OpenAboutPageCommand}" />
+                </StackPanel>
 
                 <ListBox ItemsSource="{Binding Modules}"
                          SelectedItem="{Binding SelectedModule}"

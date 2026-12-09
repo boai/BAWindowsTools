@@ -1,6 +1,7 @@
 using BAWindowsTools.Core.Modules;
 using BAWindowsTools.Sdk;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace BAWindowsTools.App.ViewModels;
 
@@ -48,6 +49,7 @@ public sealed class ModuleItemViewModel
 public partial class MainWindowViewModel : ObservableObject
 {
     private readonly IPageViewModelFactory _pageFactory;
+    private readonly AboutPageViewModel _aboutPage;
 
     [ObservableProperty]
     private ModuleItemViewModel? selectedModule;
@@ -59,12 +61,14 @@ public partial class MainWindowViewModel : ObservableObject
         IReadOnlyList<ModuleRuntime> modules,
         IPlatformInfo platform,
         string channelName,
-        IPageViewModelFactory pageFactory)
+        IPageViewModelFactory pageFactory,
+        AboutPageViewModel aboutPage)
     {
         ArgumentNullException.ThrowIfNull(modules);
         ArgumentNullException.ThrowIfNull(platform);
         ArgumentException.ThrowIfNullOrWhiteSpace(channelName);
         _pageFactory = pageFactory ?? throw new ArgumentNullException(nameof(pageFactory));
+        _aboutPage = aboutPage ?? throw new ArgumentNullException(nameof(aboutPage));
 
         Modules = modules.Select(runtime => new ModuleItemViewModel(runtime)).ToArray();
         SelectedModule = Modules.FirstOrDefault();
@@ -80,6 +84,15 @@ public partial class MainWindowViewModel : ObservableObject
     public string PlatformText { get; }
 
     public string ChannelText { get; }
+
+    public string VersionText => _aboutPage.VersionText;
+
+    [RelayCommand]
+    private void OpenAboutPage()
+    {
+        SelectedModule = null;
+        CurrentPage = _aboutPage;
+    }
 
     partial void OnSelectedModuleChanged(ModuleItemViewModel? value)
     {

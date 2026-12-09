@@ -12,6 +12,12 @@
 - ONNX Runtime（可选本地 AI，后续接入）
 - xUnit + 架构测试
 
+## 下载与安装
+
+Windows 完整版从 [GitHub Releases](https://github.com/boai/BAWindowsTools/releases) 下载 `BAWindowsTools-win-x64.zip` 与同页的 `SHA256SUMS`，下载后请校验 SHA-256。适用于 Windows 11 22H2（build 22621）及以上 x64；当前为未签名便携版，免费且采用 MIT 许可。
+
+详细步骤（校验、SmartScreen、更新、数据位置、卸载）见 [docs/install.md](docs/install.md)。
+
 ## 开发环境（macOS）
 
 需要 .NET 10 SDK。Homebrew 安装方式：
@@ -33,6 +39,14 @@ dotnet build
 dotnet test
 dotnet run --project src/BAWindowsTools.App
 ```
+
+打包 Windows 自包含便携版（需要 `zip`，以及 `shasum` 或 `sha256sum`）：
+
+```bash
+VERSION=1.0.0-beta.1 ./scripts/pack-windows.sh
+```
+
+产物：`artifacts/release/BAWindowsTools-win-x64.zip` 和 `artifacts/release/SHA256SUMS`。推送 `v*` 标签会触发 GitHub Actions 发布流水线并自动创建 Release。
 
 Store 渠道（只加载 `storeSafe` 模块）：
 
@@ -62,12 +76,12 @@ tests/
 
 ## 当前状态
 
-M1 骨架 + M2 清理 + M3 去广告 + M4 文件管理 + M5 磁盘空间可视化已完成：
+M1 骨架 + M2 清理 + M3 去广告 + M4 文件管理 + M5 磁盘空间可视化 + M6 发布工程已完成：
 
 - SDK 契约与模块清单（渠道、权限、`storeSafe`、SDK 版本校验）
 - 模块宿主（懒加载接口、失败隔离、Store 渠道过滤）
 - 文件变更中心（持久化 + 撤销处理器）
-- 隔离区（移动/恢复/冲突检测/过期清理）
+- 隔离区 Core 能力（移动/恢复/冲突检测/过期清理；应用内管理 UI 尚未提供）
 - 模块设置、文件日志、Helper IPC（命名管道端到端测试）
 - 清理引擎：规则库、扫描、预览、隔离执行、撤销；默认系统/浏览器缓存规则
 - 去广告引擎：HKCU 注册表条目、应用/恢复/验证、撤销；默认 12 个广告/建议/搜索条目
@@ -75,9 +89,10 @@ M1 骨架 + M2 清理 + M3 去广告 + M4 文件管理 + M5 磁盘空间可视�
 - 磁盘空间可视化：目录扫描与体积聚合 + Treemap；点击下钻/上一级；NTFS MFT 直读后续接入
 - Avalonia 壳：清理页、去广告页、文件管理页、磁盘页、模块导航与状态
 - 架构测试、CI（Windows/macOS、Store 渠道、Windows artifact）
-- Windows 自包含发布包（本地 `artifacts/BAWindowsTools-win-x64.zip`）
+- 发布工程：版本 `1.0.0-beta.1`；打包脚本与 GitHub Actions 发布流水线；自包含 win-x64 便携 zip 与 SHA-256 校验和；中文安装文档
+- 应用内“关于与更新”页：手动检查更新、下载并校验 SHA-256（暂不支持静默自动替换）
 
-测试：76 个通过（Core 42、Cleaner 5、Debloat 4、Files 4、Disk 2、UI 15、Architecture 4）。
+测试：见 CI 输出（Windows/macOS 矩阵，覆盖 Core、各功能模块、UI 与架构测试）。
 
 ## License
 

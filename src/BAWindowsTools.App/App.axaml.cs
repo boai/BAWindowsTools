@@ -5,6 +5,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 
+using BAWindowsTools.App.Services;
 using BAWindowsTools.App.ViewModels;
 using BAWindowsTools.Core;
 using BAWindowsTools.Core.ChangeJournal;
@@ -15,6 +16,7 @@ using BAWindowsTools.Core.Modules;
 using BAWindowsTools.Core.Quarantine;
 using BAWindowsTools.Core.Rules;
 using BAWindowsTools.Core.Settings;
+using BAWindowsTools.Core.Updates;
 using BAWindowsTools.Modules.Cleaner;
 using BAWindowsTools.Modules.Debloat;
 using BAWindowsTools.Modules.Disk;
@@ -30,6 +32,7 @@ namespace BAWindowsTools.App;
 public partial class App : Application
 {
     private ServiceProvider? _services;
+    private HttpClient? _httpClient;
 
     public override void Initialize()
     {
@@ -66,6 +69,16 @@ public partial class App : Application
 #else
             var channel = ModuleChannel.Full;
 #endif
+
+            var currentVersion = AppVersionInfo.GetCurrentVersion(typeof(App).Assembly);
+            var updateOptions = new UpdateOptions { IncludePrereleases = currentVersion.IsPrerelease };
+            _httpClient = new HttpClient { Timeout = System.Threading.Timeout.InfiniteTimeSpan };
+            var updateService = new UpdateService(
+                new GitHubReleaseSource(_httpClient, updateOptions),
+                new UpdateDownloader(_httpClient, updateOptions),
+                currentVersion,
+                updateOptions.IncludePrereleases);
+
             var host = new ModuleHost(
                 _services,
                 loggerFactory,
@@ -114,6 +127,14 @@ public partial class App : Application
                 loggerFactory.Create(DiskUsageService.ModuleId));
             var diskPage = new DiskPageViewModel(diskService);
 
+            var userShell = new UserShell();
+            var aboutPage = new AboutPageViewModel(
+                updateService,
+                platform,
+                channel,
+                userShell,
+                UserFolders.GetDownloadsDirectory());
+
             var pageFactory = new PageViewModelFactory(cleanerPage, debloatPage, filesPage, diskPage);
 
             IModule[] modules =
@@ -133,7 +154,7 @@ public partial class App : Application
             var channelName = channel == ModuleChannel.Full ? "完整版" : "Store 版";
             desktop.MainWindow = new MainWindow
             {
-                DataContext = new MainWindowViewModel(host.Modules, platform, channelName, pageFactory)
+                DataContext = new MainWindowViewModel(host.Modules, platform, channelName, pageFactory, aboutPage)
             };
 
             _ = debloatPage.RefreshCommand.ExecuteAsync(null);
@@ -142,6 +163,7 @@ public partial class App : Application
             desktop.ShutdownRequested += (_, _) =>
             {
                 host.ShutdownAsync().AsTask().GetAwaiter().GetResult();
+                _httpClient?.Dispose();
                 _services?.Dispose();
             };
         }

@@ -1,5 +1,7 @@
+using BAWindowsTools.App.Services;
 using BAWindowsTools.App.ViewModels;
 using BAWindowsTools.Core.Modules;
+using BAWindowsTools.Core.Updates;
 using BAWindowsTools.Sdk;
 
 namespace BAWindowsTools.UI.Tests;
@@ -15,7 +17,12 @@ public sealed class MainWindowViewModelTests
             CreateRuntime("com.bawindowstools.debloat", "去广告")
         };
 
-        var viewModel = new MainWindowViewModel(modules, new StubPlatform(), "完整版", new StubPageFactory());
+        var viewModel = new MainWindowViewModel(
+            modules,
+            new StubPlatform(),
+            "完整版",
+            new StubPageFactory(),
+            CreateAboutPage());
 
         Assert.Equal(2, viewModel.Modules.Count);
         Assert.NotNull(viewModel.SelectedModule);
@@ -23,18 +30,52 @@ public sealed class MainWindowViewModelTests
         Assert.Equal("2 个模块", viewModel.ModuleCountText);
         Assert.Contains("test platform", viewModel.PlatformText, StringComparison.Ordinal);
         Assert.Equal("完整版", viewModel.ChannelText);
+        Assert.Equal("v1.0.0", viewModel.VersionText);
         Assert.NotNull(viewModel.CurrentPage);
     }
 
     [Fact]
     public void Empty_module_list_is_supported()
     {
-        var viewModel = new MainWindowViewModel([], new StubPlatform(), "完整版", new StubPageFactory());
+        var viewModel = new MainWindowViewModel(
+            [],
+            new StubPlatform(),
+            "完整版",
+            new StubPageFactory(),
+            CreateAboutPage());
 
         Assert.Empty(viewModel.Modules);
         Assert.Null(viewModel.SelectedModule);
         Assert.Null(viewModel.CurrentPage);
         Assert.Equal("0 个模块", viewModel.ModuleCountText);
+    }
+
+    [Fact]
+    public void Open_about_page_clears_selected_module_and_shows_about_page()
+    {
+        var modules = new[] { CreateRuntime("com.bawindowstools.cleaner", "清理") };
+        var aboutPage = CreateAboutPage();
+        var viewModel = new MainWindowViewModel(
+            modules,
+            new StubPlatform(),
+            "完整版",
+            new StubPageFactory(),
+            aboutPage);
+
+        viewModel.OpenAboutPageCommand.Execute(null);
+
+        Assert.Null(viewModel.SelectedModule);
+        Assert.Same(aboutPage, viewModel.CurrentPage);
+    }
+
+    private static AboutPageViewModel CreateAboutPage()
+    {
+        return new AboutPageViewModel(
+            new StubUpdateService(),
+            new StubPlatform(),
+            ModuleChannel.Full,
+            new StubUserShell(),
+            Path.Combine(Path.GetTempPath(), "bawindowstools-tests", "updates"));
     }
 
     private static ModuleRuntime CreateRuntime(string id, string name)
@@ -83,6 +124,41 @@ public sealed class MainWindowViewModelTests
 
         public object? Create(ModuleItemViewModel? module)
             => module is null ? null : _page;
+    }
+
+    private sealed class StubUpdateService : IUpdateService
+    {
+        public SemanticVersion CurrentVersion => new(1, 0, 0);
+
+        public Task<UpdateCheckResult> CheckForUpdatesAsync(
+            CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(new UpdateCheckResult(
+                UpdateCheckStatus.UpToDate,
+                CurrentVersion,
+                null,
+                "已是最新版本"));
+        }
+
+        public Task<UpdateDownloadResult> DownloadUpdateAsync(
+            UpdateRelease release,
+            string destinationDirectory,
+            IProgress<double>? progress = null,
+            CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(new UpdateDownloadResult(false, null, "未实现"));
+        }
+    }
+
+    private sealed class StubUserShell : IUserShell
+    {
+        public void OpenUrl(string url)
+        {
+        }
+
+        public void OpenFolder(string path)
+        {
+        }
     }
 
     private sealed class StubPlatform : IPlatformInfo

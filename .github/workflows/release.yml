@@ -1,0 +1,184 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: "release-${{ github.ref }}"
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Resolve version
+        id: version
+        shell: pwsh
+        run: |
+          $version = "$env:GITHUB_REF_NAME" -replace '^v', ''
+          if ([string]::IsNullOrWhiteSpace($version)) {
+            throw "无法从标签 $env:GITHUB_REF_NAME 解析版本号"
+          }
+          if ($version -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-(0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(\.(0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*)?$') {
+            throw "标签版本号不是合法的 SemVer：$version"
+          }
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          $prerelease = if ($version.Contains('-')) { 'true' } else { 'false' }
+          "prerelease=$prerelease" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --configuration Release --no-restore -p:Version=${{ steps.version.outputs.version }}
+
+      - name: Test
+        run: dotnet test --configuration Release --no-build --verbosity normal
+
+      - name: Publish
+        shell: pwsh
+        run: >
+          dotnet publish src/BAWindowsTools.App/BAWindowsTools.App.csproj
+          --configuration Release -r win-x64 --self-contained true
+          -p:Version=${{ steps.version.outputs.version }}
+          -p:DebugType=None -p:DebugSymbols=false
+          -o artifacts/release/publish
+
+      - name: Publish Helper
+        shell: pwsh
+        run: >
+          dotnet publish src/BAWindowsTools.Helper/BAWindowsTools.Helper.csproj
+          --configuration Release -r win-x64 --self-contained true
+          -p:Version=${{ steps.version.outputs.version }}
+          -p:DebugType=None -p:DebugSymbols=false
+          -o artifacts/release/publish
+
+      - name: Prepare package
+        shell: pwsh
+        run: |
+          Get-ChildItem -Path artifacts/release/publish -Filter *.pdb -Recurse -File | Remove-Item -Force
+          Copy-Item LICENSE artifacts/release/publish/LICENSE -Force
+          if (Test-Path docs/install.md) {
+            Copy-Item docs/install.md artifacts/release/publish/INSTALL.md -Force
+          }
+
+          $required = @(
+            'BAWindowsTools.App.exe',
+            'BAWindowsTools.Helper.exe',
+            'LICENSE',
+            'INSTALL.md',
+            'rules/core/cleaner.rules.json',
+            'rules/core/debloat.items.json'
+          )
+          foreach ($file in $required) {
+            if (-not (Test-Path (Join-Path 'artifacts/release/publish' $file))) {
+              throw "发布目录缺少 $file"
+            }
+          }
+          if (Get-ChildItem -Path artifacts/release/publish -Filter *.pdb -Recurse -File) {
+            throw "发布目录仍包含 .pdb 调试符号"
+          }
+
+          Compress-Archive -Path artifacts/release/publish/* -DestinationPath artifacts/release/BAWindowsTools-win-x64.zip -Force
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [System.IO.Compression.ZipFile]::OpenRead(
+            (Resolve-Path 'artifacts/release/BAWindowsTools-win-x64.zip'))
+          try {
+            $entries = @($zip.Entries | ForEach-Object { $_.FullName })
+            foreach ($file in $required) {
+              if (-not ($entries -contains $file)) {
+                throw "发布 zip 缺少 $file"
+              }
+            }
+            if ($entries | Where-Object { $_ -like '*.pdb' }) {
+              throw "发布 zip 仍包含 .pdb 调试符号"
+            }
+          }
+          finally {
+            $zip.Dispose()
+          }
+
+      - name: Generate SHA256SUMS
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash artifacts/release/BAWindowsTools-win-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          $content = "$hash  BAWindowsTools-win-x64.zip`n"
+          $path = Join-Path $PWD 'artifacts/release/SHA256SUMS'
+          [System.IO.File]::WriteAllText($path, $content, [System.Text.UTF8Encoding]::new($false))
+          Get-Content artifacts/release/SHA256SUMS
+
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BAWindowsTools-win-x64
+          path: |
+            artifacts/release/BAWindowsTools-win-x64.zip
+            artifacts/release/SHA256SUMS
+          retention-days: 30
+          overwrite: true
+
+      - name: Create GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IS_PRERELEASE: ${{ steps.version.outputs.prerelease }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $files = @(
+            'artifacts/release/BAWindowsTools-win-x64.zip',
+            'artifacts/release/SHA256SUMS'
+          )
+
+          $releaseInfo = $null
+          $releaseJson = gh release view $tag --json tagName,isDraft 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            $releaseInfo = $releaseJson | ConvertFrom-Json
+          }
+
+          if ($releaseInfo) {
+            gh release upload $tag @files --clobber
+            if ($LASTEXITCODE -ne 0) {
+              throw "上传 Release 资产失败"
+            }
+            if ($releaseInfo.isDraft) {
+              gh release edit $tag --draft=false
+              if ($LASTEXITCODE -ne 0) {
+                throw "发布 draft Release 失败"
+              }
+            }
+            if ($env:IS_PRERELEASE -eq 'true') {
+              gh release edit $tag --prerelease
+              if ($LASTEXITCODE -ne 0) {
+                throw "标记 prerelease 失败"
+              }
+            }
+          }
+          else {
+            $arguments = @(
+              'release', 'create', $tag,
+              '--title', "BAWindowsTools ${{ steps.version.outputs.version }}",
+              '--generate-notes'
+            ) + $files
+            if ($env:IS_PRERELEASE -eq 'true') {
+              $arguments += '--prerelease'
+            }
+            gh @arguments
+            if ($LASTEXITCODE -ne 0) {
+              throw "创建 Release 失败"
+            }
+          }
