@@ -1,6 +1,6 @@
 # BAWindowsTools
 
-博爱 Windows 工具集。面向 Windows 11 22H2+ 的轻量系统工具箱，设计目标是清理、去广告、磁盘空间可视化、重复/相似图片与 AI 最佳照片选择。
+博爱 Windows 工具集。面向 Windows 11 22H2+ 的轻量系统工具箱，设计目标是清理、去广告、磁盘空间可视化、文件管理（跨格式重复文件 + 相似图片 AI 选优）。
 
 设计文档：[docs/superpowers/specs/2026-12-07-bawindowstools-design.md](docs/superpowers/specs/2026-12-07-bawindowstools-design.md)
 
@@ -52,7 +52,7 @@ src/
   BAWindowsTools.Platform.Mac/     # macOS 开发期实现
   BAWindowsTools.Modules.Cleaner/  # 清理模块
   BAWindowsTools.Modules.Debloat/  # 去广告模块
-  BAWindowsTools.Modules.Photos/   # 图片模块
+  BAWindowsTools.Modules.Files/    # 文件管理模块
   BAWindowsTools.Modules.Disk/     # 磁盘模块
 tests/
   BAWindowsTools.Core.Tests/          # Core 单元/集成测试
@@ -62,7 +62,7 @@ tests/
 
 ## 当前状态
 
-M1 骨架 + M2 清理 + M3 去广告已完成：
+M1 骨架 + M2 清理 + M3 去广告 + M4 文件管理已完成：
 
 - SDK 契约与模块清单（渠道、权限、`storeSafe`、SDK 版本校验）
 - 模块宿主（懒加载接口、失败隔离、Store 渠道过滤）
@@ -71,11 +71,12 @@ M1 骨架 + M2 清理 + M3 去广告已完成：
 - 模块设置、文件日志、Helper IPC（命名管道端到端测试）
 - 清理引擎：规则库、扫描、预览、隔离执行、撤销；默认系统/浏览器缓存规则
 - 去广告引擎：HKCU 注册表条目、应用/恢复/验证、撤销；默认 12 个广告/建议/搜索条目
-- Avalonia 壳：清理页、去广告页、模块导航与状态
+- 文件管理引擎：跨格式精确重复（内容哈希，不同文件名可识别）+ 相似图片 dHash/质量评分最佳选择；一键合并全部 / 按组单独合并；合并进隔离区可撤销
+- Avalonia 壳：清理页、去广告页、文件管理页、模块导航与状态
 - 架构测试、CI（Windows/macOS、Store 渠道、Windows artifact）
 - Windows 自包含发布包（本地 `artifacts/BAWindowsTools-win-x64.zip`）
 
-测试：63 个通过（Core 42、Cleaner 5、Debloat 4、UI 8、Architecture 4）。
+测试：70 个通过（Core 42、Cleaner 5、Debloat 4、Files 4、UI 11、Architecture 4）。
 
 ## License
 

@@ -13,6 +13,9 @@
         <DataTemplate DataType="vm:DebloatPageViewModel">
             <views:DebloatView />
         </DataTemplate>
+        <DataTemplate DataType="vm:FilesPageViewModel">
+            <views:FilesView />
+        </DataTemplate>
         <DataTemplate DataType="vm:ModuleOverviewViewModel">
             <views:ModuleOverviewView />
         </DataTemplate>

@@ -18,7 +18,7 @@ using BAWindowsTools.Core.Settings;
 using BAWindowsTools.Modules.Cleaner;
 using BAWindowsTools.Modules.Debloat;
 using BAWindowsTools.Modules.Disk;
-using BAWindowsTools.Modules.Photos;
+using BAWindowsTools.Modules.Files;
 using BAWindowsTools.Platform.Mac;
 using BAWindowsTools.Platform.Windows;
 using BAWindowsTools.Sdk;
@@ -101,13 +101,20 @@ public partial class App : Application
                 channel,
                 loggerFactory.Create(DebloatService.ModuleId));
             var debloatPage = new DebloatPageViewModel(debloatService);
-            var pageFactory = new PageViewModelFactory(cleanerPage, debloatPage);
+
+            var fileService = new FileDedupService(
+                quarantine,
+                journal,
+                platform,
+                loggerFactory.Create(FileDedupService.ModuleId));
+            var filesPage = new FilesPageViewModel(fileService);
+            var pageFactory = new PageViewModelFactory(cleanerPage, debloatPage, filesPage);
 
             IModule[] modules =
             [
                 new CleanerModule(cleanerService),
                 new DebloatModule(debloatService),
-                new PhotosModule(),
+                new FilesModule(fileService),
                 new DiskModule()
             ];
 

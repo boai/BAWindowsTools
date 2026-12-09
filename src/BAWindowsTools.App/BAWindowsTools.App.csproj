@@ -40,7 +40,7 @@
     <ProjectReference Include="..\BAWindowsTools.Platform.Mac\BAWindowsTools.Platform.Mac.csproj" />
     <ProjectReference Include="..\BAWindowsTools.Modules.Cleaner\BAWindowsTools.Modules.Cleaner.csproj" />
     <ProjectReference Include="..\BAWindowsTools.Modules.Debloat\BAWindowsTools.Modules.Debloat.csproj" />
-    <ProjectReference Include="..\BAWindowsTools.Modules.Photos\BAWindowsTools.Modules.Photos.csproj" />
+    <ProjectReference Include="..\BAWindowsTools.Modules.Files\BAWindowsTools.Modules.Files.csproj" />
     <ProjectReference Include="..\BAWindowsTools.Modules.Disk\BAWindowsTools.Modules.Disk.csproj" />
   </ItemGroup>
 </Project>

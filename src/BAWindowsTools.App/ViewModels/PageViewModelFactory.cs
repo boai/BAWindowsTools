@@ -1,5 +1,6 @@
 using BAWindowsTools.Modules.Cleaner;
 using BAWindowsTools.Modules.Debloat;
+using BAWindowsTools.Modules.Files;
 
 namespace BAWindowsTools.App.ViewModels;
 
@@ -12,14 +13,17 @@ public sealed class PageViewModelFactory : IPageViewModelFactory
 {
     private readonly CleanerPageViewModel _cleanerPage;
     private readonly DebloatPageViewModel _debloatPage;
+    private readonly FilesPageViewModel _filesPage;
     private readonly Dictionary<string, object> _cache = new(StringComparer.Ordinal);
 
     public PageViewModelFactory(
         CleanerPageViewModel cleanerPage,
-        DebloatPageViewModel debloatPage)
+        DebloatPageViewModel debloatPage,
+        FilesPageViewModel filesPage)
     {
         _cleanerPage = cleanerPage ?? throw new ArgumentNullException(nameof(cleanerPage));
         _debloatPage = debloatPage ?? throw new ArgumentNullException(nameof(debloatPage));
+        _filesPage = filesPage ?? throw new ArgumentNullException(nameof(filesPage));
     }
 
     public object? Create(ModuleItemViewModel? module)
@@ -38,6 +42,7 @@ public sealed class PageViewModelFactory : IPageViewModelFactory
         {
             CleanerService.ModuleId => _cleanerPage,
             DebloatService.ModuleId => _debloatPage,
+            FileDedupService.ModuleId => _filesPage,
             _ => new ModuleOverviewViewModel(module)
         };
 

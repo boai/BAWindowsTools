@@ -1,18 +1,25 @@
 using BAWindowsTools.Sdk;
 
-namespace BAWindowsTools.Modules.Photos;
+namespace BAWindowsTools.Modules.Files;
 
-public sealed class PhotosModule : IModule
+public sealed class FilesModule : IModule
 {
+    public FilesModule(FileDedupService service)
+    {
+        Service = service ?? throw new ArgumentNullException(nameof(service));
+    }
+
+    public FileDedupService Service { get; }
+
     public ModuleManifest Manifest { get; } = new()
     {
-        Id = "com.bawindowstools.photos",
-        Name = "图片",
+        Id = "com.bawindowstools.files",
+        Name = "文件管理",
         Version = "1.0.0",
         SdkVersion = "1.0",
-        EntryAssembly = "BAWindowsTools.Modules.Photos.dll",
-        EntryType = typeof(PhotosModule).FullName!,
-        Description = "重复/相似图片分组，AI 质量评分与最佳照片建议；默认本地推理。",
+        EntryAssembly = "BAWindowsTools.Modules.Files.dll",
+        EntryType = typeof(FilesModule).FullName!,
+        Description = "跨格式重复文件识别、相似图片最佳选择；支持一键合并全部或按组单独合并。",
         Author = "BAWindowsTools",
         Capabilities =
         [
@@ -30,14 +37,13 @@ public sealed class PhotosModule : IModule
 
     public IReadOnlyList<ModulePage> Pages { get; } =
     [
-        new("photos", "图片", "image", 30)
+        new("files", "文件管理", "folder", 30)
     ];
 
     public ValueTask InitializeAsync(IModuleContext context, CancellationToken cancellationToken)
     {
-        context.Log.Info("Photos module initialized.");
+        context.Log.Info("Files module initialized.");
         return ValueTask.CompletedTask;
     }
-
     public ValueTask ShutdownAsync(CancellationToken cancellationToken) => ValueTask.CompletedTask;
 }

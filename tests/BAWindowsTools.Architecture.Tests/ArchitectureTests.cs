@@ -5,7 +5,7 @@ using BAWindowsTools.Core.Modules;
 using BAWindowsTools.Modules.Cleaner;
 using BAWindowsTools.Modules.Debloat;
 using BAWindowsTools.Modules.Disk;
-using BAWindowsTools.Modules.Photos;
+using BAWindowsTools.Modules.Files;
 using BAWindowsTools.Sdk;
 
 namespace BAWindowsTools.Architecture.Tests;
@@ -16,7 +16,7 @@ public sealed class ArchitectureTests
     [
         typeof(CleanerModule).Assembly,
         typeof(DebloatModule).Assembly,
-        typeof(PhotosModule).Assembly,
+        typeof(FilesModule).Assembly,
         typeof(DiskModule).Assembly
     ];
 
@@ -24,7 +24,7 @@ public sealed class ArchitectureTests
     [
         "BAWindowsTools.Modules.Cleaner",
         "BAWindowsTools.Modules.Debloat",
-        "BAWindowsTools.Modules.Photos",
+        "BAWindowsTools.Modules.Files",
         "BAWindowsTools.Modules.Disk"
     ];
 
@@ -92,7 +92,7 @@ public sealed class ArchitectureTests
             typeof(ModuleHost).Assembly,
             typeof(CleanerModule).Assembly,
             typeof(DebloatModule).Assembly,
-            typeof(PhotosModule).Assembly,
+            typeof(FilesModule).Assembly,
             typeof(DiskModule).Assembly,
             typeof(BAWindowsTools.Platform.Mac.MacPlatformInfo).Assembly
         };
