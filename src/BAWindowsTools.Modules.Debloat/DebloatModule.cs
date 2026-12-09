@@ -4,6 +4,13 @@ namespace BAWindowsTools.Modules.Debloat;
 
 public sealed class DebloatModule : IModule
 {
+    public DebloatModule(DebloatService service)
+    {
+        Service = service ?? throw new ArgumentNullException(nameof(service));
+    }
+
+    public DebloatService Service { get; }
+
     public ModuleManifest Manifest { get; } = new()
     {
         Id = "com.bawindowstools.debloat",
@@ -35,7 +42,7 @@ public sealed class DebloatModule : IModule
 
     public ValueTask InitializeAsync(IModuleContext context, CancellationToken cancellationToken)
     {
-        context.Log.Info("Debloat module initialized.");
+        context.Log.Info($"Debloat module initialized ({Service.Channel} channel).");
         return ValueTask.CompletedTask;
     }
 

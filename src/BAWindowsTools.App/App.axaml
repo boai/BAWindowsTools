@@ -10,6 +10,9 @@
         <DataTemplate DataType="vm:CleanerPageViewModel">
             <views:CleanerView />
         </DataTemplate>
+        <DataTemplate DataType="vm:DebloatPageViewModel">
+            <views:DebloatView />
+        </DataTemplate>
         <DataTemplate DataType="vm:ModuleOverviewViewModel">
             <views:ModuleOverviewView />
         </DataTemplate>

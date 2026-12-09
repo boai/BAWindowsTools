@@ -1,0 +1,453 @@
+{
+  "schemaVersion": 1,
+  "itemsetVersion": "2026.12.1",
+  "items": [
+    {
+      "id": "ads.startmenu.recommendations",
+      "name": "开始菜单推荐",
+      "category": "ads",
+      "risk": "Safe",
+      "storeSafe": true,
+      "apply": [
+        {
+          "kind": "RegistrySet",
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "Start_IrisRecommendations",
+          "valueType": "Dword",
+          "value": "0"
+        }
+      ],
+      "restore": [
+        {
+          "kind": "RegistrySet",
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "Start_IrisRecommendations",
+          "valueType": "Dword",
+          "value": "1"
+        }
+      ],
+      "verify": [
+        {
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "Start_IrisRecommendations",
+          "valueType": "Dword",
+          "expectedValue": "0"
+        }
+      ],
+      "description": "关闭开始菜单里的推荐内容",
+      "notes": "Windows 更新可能重置"
+    },
+    {
+      "id": "ads.lockscreen.spotlight",
+      "name": "锁屏 Spotlight 推广",
+      "category": "ads",
+      "risk": "Safe",
+      "storeSafe": true,
+      "apply": [
+        {
+          "kind": "RegistrySet",
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "RotatingLockScreenOverlayEnabled",
+          "valueType": "Dword",
+          "value": "0"
+        }
+      ],
+      "restore": [
+        {
+          "kind": "RegistrySet",
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "RotatingLockScreenOverlayEnabled",
+          "valueType": "Dword",
+          "value": "1"
+        }
+      ],
+      "verify": [
+        {
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "RotatingLockScreenOverlayEnabled",
+          "valueType": "Dword",
+          "expectedValue": "0"
+        }
+      ],
+      "description": "关闭锁屏上的 Spotlight 推广内容",
+      "notes": "Windows 更新可能重置"
+    },
+    {
+      "id": "ads.windows.tips",
+      "name": "Windows 使用提示",
+      "category": "ads",
+      "risk": "Safe",
+      "storeSafe": true,
+      "apply": [
+        {
+          "kind": "RegistrySet",
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SoftLandingEnabled",
+          "valueType": "Dword",
+          "value": "0"
+        }
+      ],
+      "restore": [
+        {
+          "kind": "RegistrySet",
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SoftLandingEnabled",
+          "valueType": "Dword",
+          "value": "1"
+        }
+      ],
+      "verify": [
+        {
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SoftLandingEnabled",
+          "valueType": "Dword",
+          "expectedValue": "0"
+        }
+      ],
+      "description": "关闭 Windows 使用提示和建议",
+      "notes": "Windows 更新可能重置"
+    },
+    {
+      "id": "ads.settings.suggestions",
+      "name": "设置页建议",
+      "category": "ads",
+      "risk": "Safe",
+      "storeSafe": true,
+      "apply": [
+        {
+          "kind": "RegistrySet",
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-338389Enabled",
+          "valueType": "Dword",
+          "value": "0"
+        }
+      ],
+      "restore": [
+        {
+          "kind": "RegistrySet",
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-338389Enabled",
+          "valueType": "Dword",
+          "value": "1"
+        }
+      ],
+      "verify": [
+        {
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-338389Enabled",
+          "valueType": "Dword",
+          "expectedValue": "0"
+        }
+      ],
+      "description": "关闭设置页里的建议内容"
+    },
+    {
+      "id": "ads.suggested.content.353694",
+      "name": "建议内容 353694",
+      "category": "ads",
+      "risk": "Safe",
+      "storeSafe": true,
+      "apply": [
+        {
+          "kind": "RegistrySet",
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-353694Enabled",
+          "valueType": "Dword",
+          "value": "0"
+        }
+      ],
+      "restore": [
+        {
+          "kind": "RegistrySet",
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-353694Enabled",
+          "valueType": "Dword",
+          "value": "1"
+        }
+      ],
+      "verify": [
+        {
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-353694Enabled",
+          "valueType": "Dword",
+          "expectedValue": "0"
+        }
+      ],
+      "description": "关闭系统建议内容"
+    },
+    {
+      "id": "ads.suggested.content.353696",
+      "name": "建议内容 353696",
+      "category": "ads",
+      "risk": "Safe",
+      "storeSafe": true,
+      "apply": [
+        {
+          "kind": "RegistrySet",
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-353696Enabled",
+          "valueType": "Dword",
+          "value": "0"
+        }
+      ],
+      "restore": [
+        {
+          "kind": "RegistrySet",
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-353696Enabled",
+          "valueType": "Dword",
+          "value": "1"
+        }
+      ],
+      "verify": [
+        {
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-353696Enabled",
+          "valueType": "Dword",
+          "expectedValue": "0"
+        }
+      ],
+      "description": "关闭系统建议内容"
+    },
+    {
+      "id": "ads.silent.apps",
+      "name": "静默安装推荐应用",
+      "category": "ads",
+      "risk": "Caution",
+      "storeSafe": true,
+      "apply": [
+        {
+          "kind": "RegistrySet",
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SilentInstalledAppsEnabled",
+          "valueType": "Dword",
+          "value": "0"
+        }
+      ],
+      "restore": [
+        {
+          "kind": "RegistrySet",
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SilentInstalledAppsEnabled",
+          "valueType": "Dword",
+          "value": "1"
+        }
+      ],
+      "verify": [
+        {
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SilentInstalledAppsEnabled",
+          "valueType": "Dword",
+          "expectedValue": "0"
+        }
+      ],
+      "description": "阻止系统静默安装推荐应用"
+    },
+    {
+      "id": "ads.explorer.onedrive",
+      "name": "资源管理器 OneDrive 推广",
+      "category": "ads",
+      "risk": "Safe",
+      "storeSafe": true,
+      "apply": [
+        {
+          "kind": "RegistrySet",
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "ShowSyncProviderNotifications",
+          "valueType": "Dword",
+          "value": "0"
+        }
+      ],
+      "restore": [
+        {
+          "kind": "RegistrySet",
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "ShowSyncProviderNotifications",
+          "valueType": "Dword",
+          "value": "1"
+        }
+      ],
+      "verify": [
+        {
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "ShowSyncProviderNotifications",
+          "valueType": "Dword",
+          "expectedValue": "0"
+        }
+      ],
+      "description": "关闭资源管理器里的 OneDrive 同步推广"
+    },
+    {
+      "id": "privacy.advertising.id",
+      "name": "广告 ID",
+      "category": "privacy",
+      "risk": "Safe",
+      "storeSafe": true,
+      "apply": [
+        {
+          "kind": "RegistrySet",
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo",
+          "name": "Enabled",
+          "valueType": "Dword",
+          "value": "0"
+        }
+      ],
+      "restore": [
+        {
+          "kind": "RegistrySet",
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo",
+          "name": "Enabled",
+          "valueType": "Dword",
+          "value": "1"
+        }
+      ],
+      "verify": [
+        {
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo",
+          "name": "Enabled",
+          "valueType": "Dword",
+          "expectedValue": "0"
+        }
+      ],
+      "description": "关闭广告 ID，减少个性化广告"
+    },
+    {
+      "id": "privacy.tailored.experiences",
+      "name": "定制体验",
+      "category": "privacy",
+      "risk": "Caution",
+      "storeSafe": true,
+      "apply": [
+        {
+          "kind": "RegistrySet",
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Privacy",
+          "name": "TailoredExperiencesWithDiagnosticDataEnabled",
+          "valueType": "Dword",
+          "value": "0"
+        }
+      ],
+      "restore": [
+        {
+          "kind": "RegistrySet",
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Privacy",
+          "name": "TailoredExperiencesWithDiagnosticDataEnabled",
+          "valueType": "Dword",
+          "value": "1"
+        }
+      ],
+      "verify": [
+        {
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Privacy",
+          "name": "TailoredExperiencesWithDiagnosticDataEnabled",
+          "valueType": "Dword",
+          "expectedValue": "0"
+        }
+      ],
+      "description": "关闭基于诊断数据的定制体验"
+    },
+    {
+      "id": "search.highlights",
+      "name": "搜索要点",
+      "category": "search",
+      "risk": "Caution",
+      "storeSafe": true,
+      "apply": [
+        {
+          "kind": "RegistrySet",
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings",
+          "name": "IsDynamicSearchBoxEnabled",
+          "valueType": "Dword",
+          "value": "0"
+        }
+      ],
+      "restore": [
+        {
+          "kind": "RegistrySet",
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings",
+          "name": "IsDynamicSearchBoxEnabled",
+          "valueType": "Dword",
+          "value": "1"
+        }
+      ],
+      "verify": [
+        {
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings",
+          "name": "IsDynamicSearchBoxEnabled",
+          "valueType": "Dword",
+          "expectedValue": "0"
+        }
+      ],
+      "description": "关闭任务栏搜索框里的要点/热点"
+    },
+    {
+      "id": "search.bing",
+      "name": "搜索中的 Bing 结果",
+      "category": "search",
+      "risk": "Caution",
+      "storeSafe": true,
+      "apply": [
+        {
+          "kind": "RegistrySet",
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Search",
+          "name": "BingSearchEnabled",
+          "valueType": "Dword",
+          "value": "0"
+        }
+      ],
+      "restore": [
+        {
+          "kind": "RegistrySet",
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Search",
+          "name": "BingSearchEnabled",
+          "valueType": "Dword",
+          "value": "1"
+        }
+      ],
+      "verify": [
+        {
+          "hive": "CurrentUser",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Search",
+          "name": "BingSearchEnabled",
+          "valueType": "Dword",
+          "expectedValue": "0"
+        }
+      ],
+      "description": "关闭开始菜单搜索中的 Bing 网络结果"
+    }
+  ]
+}

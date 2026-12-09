@@ -62,19 +62,20 @@ tests/
 
 ## 当前状态
 
-M1 骨架已完成：
+M1 骨架 + M2 清理 + M3 去广告已完成：
 
 - SDK 契约与模块清单（渠道、权限、`storeSafe`、SDK 版本校验）
 - 模块宿主（懒加载接口、失败隔离、Store 渠道过滤）
 - 文件变更中心（持久化 + 撤销处理器）
 - 隔离区（移动/恢复/冲突检测/过期清理）
-- 模块设置（JSON 持久化）
-- Helper IPC（JSON 行协议 + 命名管道客户端/服务端 + 端到端测试）
-- Avalonia 壳（侧边导航、模块状态、平台/渠道信息）
-- 架构测试（模块只依赖 SDK、Core 不依赖 UI、DllImport 限制在 Platform.Windows）
-- CI：Windows/macOS 构建、测试、格式检查、Store 渠道构建
+- 模块设置、文件日志、Helper IPC（命名管道端到端测试）
+- 清理引擎：规则库、扫描、预览、隔离执行、撤销；默认系统/浏览器缓存规则
+- 去广告引擎：HKCU 注册表条目、应用/恢复/验证、撤销；默认 12 个广告/建议/搜索条目
+- Avalonia 壳：清理页、去广告页、模块导航与状态
+- 架构测试、CI（Windows/macOS、Store 渠道、Windows artifact）
+- Windows 自包含发布包（本地 `artifacts/BAWindowsTools-win-x64.zip`）
 
-测试：39 个通过（Core 33、UI 2、Architecture 4）。
+测试：63 个通过（Core 42、Cleaner 5、Debloat 4、UI 8、Architecture 4）。
 
 ## License
 

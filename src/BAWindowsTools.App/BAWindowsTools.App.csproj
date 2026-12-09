@@ -28,6 +28,9 @@
     <Content Include="..\..\rules\core\cleaner.rules.json"
              Link="rules/core/cleaner.rules.json"
              CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\rules\core\debloat.items.json"
+             Link="rules/core/debloat.items.json"
+             CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

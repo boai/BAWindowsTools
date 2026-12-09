@@ -8,6 +8,7 @@ using Avalonia.Markup.Xaml;
 using BAWindowsTools.App.ViewModels;
 using BAWindowsTools.Core;
 using BAWindowsTools.Core.ChangeJournal;
+using BAWindowsTools.Core.Debloat;
 using BAWindowsTools.Core.Ipc;
 using BAWindowsTools.Core.Logging;
 using BAWindowsTools.Core.Modules;
@@ -42,6 +43,10 @@ public partial class App : Application
             var platform = CreatePlatformInfo();
             var dataRoot = AppDataPaths.GetRoot();
             Directory.CreateDirectory(dataRoot);
+
+            IRegistryService registry = OperatingSystem.IsWindows()
+                ? new WindowsRegistryService()
+                : new MacRegistryService();
 
             IChangeJournal journal = new FileChangeJournal(Path.Combine(dataRoot, "changes.jsonl"));
             IQuarantineService quarantine = new FileQuarantineService(Path.Combine(dataRoot, "quarantine"));
@@ -82,12 +87,26 @@ public partial class App : Application
                 channel,
                 loggerFactory.Create(CleanerService.ModuleId));
             var cleanerPage = new CleanerPageViewModel(cleanerService);
-            var pageFactory = new PageViewModelFactory(cleanerPage);
+
+            var debloatStore = new JsonDebloatItemStore(Path.Combine(
+                AppContext.BaseDirectory,
+                "rules",
+                "core",
+                "debloat.items.json"));
+            var debloatService = new DebloatService(
+                debloatStore,
+                registry,
+                journal,
+                platform,
+                channel,
+                loggerFactory.Create(DebloatService.ModuleId));
+            var debloatPage = new DebloatPageViewModel(debloatService);
+            var pageFactory = new PageViewModelFactory(cleanerPage, debloatPage);
 
             IModule[] modules =
             [
                 new CleanerModule(cleanerService),
-                new DebloatModule(),
+                new DebloatModule(debloatService),
                 new PhotosModule(),
                 new DiskModule()
             ];
@@ -103,6 +122,8 @@ public partial class App : Application
             {
                 DataContext = new MainWindowViewModel(host.Modules, platform, channelName, pageFactory)
             };
+
+            _ = debloatPage.RefreshCommand.ExecuteAsync(null);
 
             desktop.ShutdownRequested += (_, _) =>
             {
