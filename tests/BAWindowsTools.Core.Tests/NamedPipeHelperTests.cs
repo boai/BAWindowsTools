@@ -4,10 +4,19 @@ using System.Text;
 using BAWindowsTools.Core.Ipc;
 using BAWindowsTools.Sdk;
 
+using Xunit.Abstractions;
+
 namespace BAWindowsTools.Core.Tests;
 
 public sealed class NamedPipeHelperTests
 {
+    private readonly ITestOutputHelper _output;
+
+    public NamedPipeHelperTests(ITestOutputHelper output)
+    {
+        _output = output;
+    }
+
     [Fact(Timeout = 30_000)]
     public async Task Client_and_server_round_trip_ping()
     {
@@ -16,13 +25,13 @@ public sealed class NamedPipeHelperTests
         await using var server = new NamedPipeServerStream(
             pipeName,
             PipeDirection.InOut,
-            maxNumberOfServerInstances: 1,
-            PipeTransmissionMode.Byte,
-            PipeOptions.Asynchronous);
+            maxNumberOfServerInstances: 1);
 
-        var serverTask = Task.Run(async () =>
+        var serverTask = Task.Run(() =>
         {
-            await server.WaitForConnectionAsync().ConfigureAwait(false);
+            _output.WriteLine("server: waiting for connection");
+            server.WaitForConnection();
+            _output.WriteLine("server: connected");
 
             using var reader = new StreamReader(
                 server,
@@ -34,22 +43,38 @@ public sealed class NamedPipeHelperTests
                 AutoFlush = true
             };
 
-            await HelperProtocolService
+            _output.WriteLine("server: processing");
+            HelperProtocolService
                 .ProcessAsync(reader, writer, handler)
-                .ConfigureAwait(false);
+                .GetAwaiter()
+                .GetResult();
+            _output.WriteLine("server: done");
         });
 
         try
         {
+            _output.WriteLine("client: start");
             var client = new NamedPipeHelperClient(pipeName);
             var response = await client
                 .ExecuteAsync(new HelperRequest(Guid.NewGuid(), "ping"))
                 .AsTask()
                 .WaitAsync(TimeSpan.FromSeconds(10));
 
+            _output.WriteLine($"client: response success={response.Success}");
             Assert.NotNull(response);
             Assert.True(response.Success);
             Assert.Equal("pong", response.Payload);
+        }
+        catch (Exception exception)
+        {
+            _output.WriteLine($"client failed: {exception}");
+            _output.WriteLine($"server status: {serverTask.Status}");
+            if (serverTask.IsFaulted)
+            {
+                _output.WriteLine($"server fault: {serverTask.Exception}");
+            }
+
+            throw;
         }
         finally
         {
