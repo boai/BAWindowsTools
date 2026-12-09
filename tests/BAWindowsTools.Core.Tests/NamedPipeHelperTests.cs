@@ -1,3 +1,5 @@
+using System.IO.Pipes;
+
 using BAWindowsTools.Core.Ipc;
 using BAWindowsTools.Sdk;
 
@@ -5,7 +7,7 @@ namespace BAWindowsTools.Core.Tests;
 
 public sealed class NamedPipeHelperTests
 {
-    [Fact]
+    [Fact(Timeout = 30_000)]
     public async Task Client_and_server_round_trip_ping()
     {
         var pipeName = "bawt.test." + Guid.NewGuid().ToString("N")[..8];
@@ -43,9 +45,25 @@ public sealed class NamedPipeHelperTests
         {
             cancellation.Cancel();
 
+            // Windows 上 WaitForConnectionAsync 对取消的支持不可靠，主动连接一次唤醒服务器。
             try
             {
-                await serverTask;
+                using var wakeup = new NamedPipeClientStream(
+                    ".",
+                    pipeName,
+                    PipeDirection.InOut,
+                    PipeOptions.Asynchronous);
+                wakeup.Connect(250);
+            }
+            catch (Exception exception) when (
+                exception is IOException or TimeoutException or OperationCanceledException)
+            {
+                // 服务器可能已经退出，或管道已不可用。
+            }
+
+            try
+            {
+                await serverTask.WaitAsync(TimeSpan.FromSeconds(5));
             }
             catch (OperationCanceledException)
             {
@@ -54,6 +72,10 @@ public sealed class NamedPipeHelperTests
             catch (IOException)
             {
                 // The pipe may be torn down while the server is waiting for a client.
+            }
+            catch (TimeoutException)
+            {
+                // 测试进程退出时管道等待会被回收，避免测试挂起。
             }
         }
     }
