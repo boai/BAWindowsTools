@@ -9,6 +9,7 @@ namespace BAWindowsTools.Core.Ipc;
 public sealed class NamedPipeHelperClient : IElevationBroker
 {
     private static readonly JsonSerializerOptions JsonOptions = new();
+    private static readonly Encoding PipeEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
 
     public NamedPipeHelperClient(string pipeName)
     {
@@ -41,8 +42,8 @@ public sealed class NamedPipeHelperClient : IElevationBroker
         await using var client = CreateClient();
         await client.ConnectAsync(1000, cancellationToken).ConfigureAwait(false);
 
-        using var reader = new StreamReader(client, Encoding.UTF8, detectEncodingFromByteOrderMarks: false, leaveOpen: true);
-        using var writer = new StreamWriter(client, Encoding.UTF8, leaveOpen: true)
+        using var reader = new StreamReader(client, PipeEncoding, detectEncodingFromByteOrderMarks: false, leaveOpen: true);
+        using var writer = new StreamWriter(client, PipeEncoding, leaveOpen: true)
         {
             AutoFlush = true
         };

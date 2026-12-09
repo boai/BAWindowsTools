@@ -5,6 +5,8 @@ namespace BAWindowsTools.Core.Ipc;
 
 public sealed class NamedPipeHelperServer
 {
+    private static readonly Encoding PipeEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+
     public NamedPipeHelperServer(string pipeName, HelperProtocolHandler handler)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pipeName);
@@ -29,8 +31,8 @@ public sealed class NamedPipeHelperServer
 
             await server.WaitForConnectionAsync(cancellationToken).ConfigureAwait(false);
 
-            using var reader = new StreamReader(server, Encoding.UTF8, detectEncodingFromByteOrderMarks: false, leaveOpen: true);
-            using var writer = new StreamWriter(server, Encoding.UTF8, leaveOpen: true)
+            using var reader = new StreamReader(server, PipeEncoding, detectEncodingFromByteOrderMarks: false, leaveOpen: true);
+            using var writer = new StreamWriter(server, PipeEncoding, leaveOpen: true)
             {
                 AutoFlush = true
             };

@@ -1,5 +1,4 @@
 using System.IO.Pipes;
-using System.Text;
 
 using BAWindowsTools.Core.Ipc;
 using BAWindowsTools.Sdk;
@@ -22,39 +21,10 @@ public sealed class NamedPipeHelperTests
     {
         var pipeName = "bawt.test." + Guid.NewGuid().ToString("N")[..8];
         var handler = new HelperProtocolHandler(new StubPlatform());
-        await using var server = new NamedPipeServerStream(
-            pipeName,
-            PipeDirection.InOut,
-            maxNumberOfServerInstances: 1);
+        var server = new NamedPipeHelperServer(pipeName, handler);
 
-        var serverTask = Task.Run(() =>
-        {
-            _output.WriteLine("server: waiting for connection");
-            server.WaitForConnection();
-            _output.WriteLine("server: connected");
-            _output.WriteLine("server: creating reader");
-
-            using var reader = new StreamReader(
-                server,
-                Encoding.UTF8,
-                detectEncodingFromByteOrderMarks: false,
-                leaveOpen: true);
-            _output.WriteLine("server: reader created");
-            _output.WriteLine("server: creating writer");
-
-            using var writer = new StreamWriter(server, Encoding.UTF8, leaveOpen: true)
-            {
-                AutoFlush = true
-            };
-            _output.WriteLine("server: writer created");
-
-            _output.WriteLine("server: processing");
-            HelperProtocolService
-                .ProcessAsync(reader, writer, handler)
-                .GetAwaiter()
-                .GetResult();
-            _output.WriteLine("server: done");
-        });
+        using var cancellation = new CancellationTokenSource();
+        var serverTask = Task.Run(() => server.RunAsync(cancellation.Token));
 
         try
         {
@@ -83,13 +53,22 @@ public sealed class NamedPipeHelperTests
         }
         finally
         {
+            cancellation.Cancel();
+
+            // Windows 上 WaitForConnectionAsync 关闭时可能不会立即响应取消，主动连接一次唤醒服务器。
             try
             {
-                server.Disconnect();
+                using var wakeup = new NamedPipeClientStream(
+                    ".",
+                    pipeName,
+                    PipeDirection.InOut,
+                    PipeOptions.Asynchronous);
+                wakeup.Connect(250);
             }
-            catch (Exception exception) when (exception is IOException or InvalidOperationException)
+            catch (Exception exception) when (
+                exception is IOException or TimeoutException or OperationCanceledException)
             {
-                // 服务器可能尚未连接或已经断开。
+                // 服务器可能已经退出，或管道已不可用。
             }
 
             try
@@ -107,10 +86,6 @@ public sealed class NamedPipeHelperTests
             catch (TimeoutException)
             {
                 // 避免在 Windows 上因管道等待不响应取消而挂起。
-            }
-            catch (InvalidOperationException)
-            {
-                // 服务器可能尚未开始等待连接。
             }
         }
     }
