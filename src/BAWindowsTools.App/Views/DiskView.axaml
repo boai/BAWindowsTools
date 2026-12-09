@@ -1,0 +1,72 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:BAWindowsTools.App.ViewModels"
+             xmlns:sdk="using:BAWindowsTools.Sdk"
+             xmlns:controls="using:BAWindowsTools.App.Controls"
+             x:Class="BAWindowsTools.App.Views.DiskView"
+             x:DataType="vm:DiskPageViewModel">
+    <ScrollViewer>
+        <StackPanel Margin="32,28" Spacing="18">
+            <StackPanel Spacing="6">
+                <TextBlock Text="磁盘空间" FontSize="28" FontWeight="Bold" />
+                <TextBlock Text="按目录聚合体积，用 Treemap 查看空间去向。点击方块或「进入」下钻，上一级返回。"
+                           FontSize="14"
+                           Opacity="0.75"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Spacing="10">
+                <ComboBox ItemsSource="{Binding Volumes}"
+                          SelectedItem="{Binding SelectedVolume}"
+                          MinWidth="160">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="sdk:DiskVolumeInfo">
+                            <TextBlock Text="{Binding Name}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button Content="扫描" Command="{Binding ScanCommand}" MinWidth="80" />
+                <Button Content="上一级" Command="{Binding UpCommand}" MinWidth="88" />
+                <TextBlock Text="{Binding SummaryText}"
+                           VerticalAlignment="Center"
+                           Opacity="0.75" />
+            </StackPanel>
+
+            <ProgressBar IsIndeterminate="True"
+                         IsVisible="{Binding IsBusy}"
+                         Height="4" />
+
+            <TextBlock Text="{Binding CurrentPath}"
+                       FontSize="12"
+                       Opacity="0.65"
+                       TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" Opacity="0.8" />
+
+            <controls:TreemapControl Items="{Binding TreemapNodes}"
+                                     NodeSelected="OnTreemapNodeSelected"
+                                     Height="360" />
+
+            <ItemsControl ItemsSource="{Binding CurrentChildren}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:DiskNodeViewModel">
+                        <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,4">
+                            <TextBlock Text="{Binding Name}"
+                                       TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding SizeText}"
+                                       Opacity="0.7"
+                                       Margin="12,0"
+                                       VerticalAlignment="Center" />
+                            <Button Grid.Column="2"
+                                    Content="进入"
+                                    Command="{Binding OpenCommand}"
+                                    IsVisible="{Binding IsDirectory}"
+                                    MinWidth="64" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

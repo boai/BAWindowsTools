@@ -4,6 +4,13 @@ namespace BAWindowsTools.Modules.Disk;
 
 public sealed class DiskModule : IModule
 {
+    public DiskModule(DiskUsageService service)
+    {
+        Service = service ?? throw new ArgumentNullException(nameof(service));
+    }
+
+    public DiskUsageService Service { get; }
+
     public ModuleManifest Manifest { get; } = new()
     {
         Id = "com.bawindowstools.disk",
@@ -12,7 +19,7 @@ public sealed class DiskModule : IModule
         SdkVersion = "1.0",
         EntryAssembly = "BAWindowsTools.Modules.Disk.dll",
         EntryType = typeof(DiskModule).FullName!,
-        Description = "磁盘空间可视化；完整版可直读 NTFS MFT，Store 版降级为目录遍历。",
+        Description = "目录扫描 + Treemap 磁盘空间可视化；NTFS MFT 直读后续接入。",
         Author = "BAWindowsTools",
         Capabilities =
         [

@@ -108,14 +108,20 @@ public partial class App : Application
                 platform,
                 loggerFactory.Create(FileDedupService.ModuleId));
             var filesPage = new FilesPageViewModel(fileService);
-            var pageFactory = new PageViewModelFactory(cleanerPage, debloatPage, filesPage);
+
+            var diskService = new DiskUsageService(
+                platform,
+                loggerFactory.Create(DiskUsageService.ModuleId));
+            var diskPage = new DiskPageViewModel(diskService);
+
+            var pageFactory = new PageViewModelFactory(cleanerPage, debloatPage, filesPage, diskPage);
 
             IModule[] modules =
             [
                 new CleanerModule(cleanerService),
                 new DebloatModule(debloatService),
                 new FilesModule(fileService),
-                new DiskModule()
+                new DiskModule(diskService)
             ];
 
 #if STORE_CHANNEL
@@ -131,6 +137,7 @@ public partial class App : Application
             };
 
             _ = debloatPage.RefreshCommand.ExecuteAsync(null);
+            _ = diskPage.LoadVolumesCommand.ExecuteAsync(null);
 
             desktop.ShutdownRequested += (_, _) =>
             {

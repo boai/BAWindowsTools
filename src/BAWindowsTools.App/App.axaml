@@ -16,6 +16,9 @@
         <DataTemplate DataType="vm:FilesPageViewModel">
             <views:FilesView />
         </DataTemplate>
+        <DataTemplate DataType="vm:DiskPageViewModel">
+            <views:DiskView />
+        </DataTemplate>
         <DataTemplate DataType="vm:ModuleOverviewViewModel">
             <views:ModuleOverviewView />
         </DataTemplate>

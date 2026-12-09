@@ -18,7 +18,7 @@ public static class ByteFormatter
 
         double value = bytes;
         string[] units = ["KB", "MB", "GB", "TB"];
-        var unitIndex = 0;
+        var unitIndex = -1;
 
         while (value >= 1024 && unitIndex < units.Length - 1)
         {
@@ -26,7 +26,7 @@ public static class ByteFormatter
             unitIndex++;
         }
 
-        return $"{value:0.##} {units[unitIndex]}";
+        return $"{value:0.##} {units[Math.Max(0, unitIndex)]}";
     }
 }
 

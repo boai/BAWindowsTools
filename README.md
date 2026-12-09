@@ -62,7 +62,7 @@ tests/
 
 ## 当前状态
 
-M1 骨架 + M2 清理 + M3 去广告 + M4 文件管理已完成：
+M1 骨架 + M2 清理 + M3 去广告 + M4 文件管理 + M5 磁盘空间可视化已完成：
 
 - SDK 契约与模块清单（渠道、权限、`storeSafe`、SDK 版本校验）
 - 模块宿主（懒加载接口、失败隔离、Store 渠道过滤）
@@ -72,11 +72,12 @@ M1 骨架 + M2 清理 + M3 去广告 + M4 文件管理已完成：
 - 清理引擎：规则库、扫描、预览、隔离执行、撤销；默认系统/浏览器缓存规则
 - 去广告引擎：HKCU 注册表条目、应用/恢复/验证、撤销；默认 12 个广告/建议/搜索条目
 - 文件管理引擎：跨格式精确重复（内容哈希，不同文件名可识别）+ 相似图片 dHash/质量评分最佳选择；一键合并全部 / 按组单独合并；合并进隔离区可撤销
-- Avalonia 壳：清理页、去广告页、文件管理页、模块导航与状态
+- 磁盘空间可视化：目录扫描与体积聚合 + Treemap；点击下钻/上一级；NTFS MFT 直读后续接入
+- Avalonia 壳：清理页、去广告页、文件管理页、磁盘页、模块导航与状态
 - 架构测试、CI（Windows/macOS、Store 渠道、Windows artifact）
 - Windows 自包含发布包（本地 `artifacts/BAWindowsTools-win-x64.zip`）
 
-测试：70 个通过（Core 42、Cleaner 5、Debloat 4、Files 4、UI 11、Architecture 4）。
+测试：76 个通过（Core 42、Cleaner 5、Debloat 4、Files 4、Disk 2、UI 15、Architecture 4）。
 
 ## License
 
