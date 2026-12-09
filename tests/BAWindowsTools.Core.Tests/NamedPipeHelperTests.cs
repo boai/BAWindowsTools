@@ -1,4 +1,5 @@
 using System.IO.Pipes;
+using System.Text;
 
 using BAWindowsTools.Core.Ipc;
 using BAWindowsTools.Sdk;
@@ -12,30 +13,39 @@ public sealed class NamedPipeHelperTests
     {
         var pipeName = "bawt.test." + Guid.NewGuid().ToString("N")[..8];
         var handler = new HelperProtocolHandler(new StubPlatform());
-        var server = new NamedPipeHelperServer(pipeName, handler);
+        await using var server = new NamedPipeServerStream(
+            pipeName,
+            PipeDirection.InOut,
+            maxNumberOfServerInstances: 1,
+            PipeTransmissionMode.Byte,
+            PipeOptions.Asynchronous);
 
-        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        var serverTask = Task.Run(() => server.RunAsync(cancellation.Token), cancellation.Token);
+        var serverTask = Task.Run(async () =>
+        {
+            await server.WaitForConnectionAsync().ConfigureAwait(false);
+
+            using var reader = new StreamReader(
+                server,
+                Encoding.UTF8,
+                detectEncodingFromByteOrderMarks: false,
+                leaveOpen: true);
+            using var writer = new StreamWriter(server, Encoding.UTF8, leaveOpen: true)
+            {
+                AutoFlush = true
+            };
+
+            await HelperProtocolService
+                .ProcessAsync(reader, writer, handler)
+                .ConfigureAwait(false);
+        });
 
         try
         {
             var client = new NamedPipeHelperClient(pipeName);
-            HelperResponse? response = null;
-
-            for (var attempt = 0; attempt < 20; attempt++)
-            {
-                try
-                {
-                    response = await client.ExecuteAsync(
-                        new HelperRequest(Guid.NewGuid(), "ping"),
-                        cancellation.Token);
-                    break;
-                }
-                catch (Exception exception) when (exception is IOException or TimeoutException)
-                {
-                    await Task.Delay(50, cancellation.Token);
-                }
-            }
+            var response = await client
+                .ExecuteAsync(new HelperRequest(Guid.NewGuid(), "ping"))
+                .AsTask()
+                .WaitAsync(TimeSpan.FromSeconds(10));
 
             Assert.NotNull(response);
             Assert.True(response.Success);
@@ -43,22 +53,13 @@ public sealed class NamedPipeHelperTests
         }
         finally
         {
-            cancellation.Cancel();
-
-            // Windows 上 WaitForConnectionAsync 对取消的支持不可靠，主动连接一次唤醒服务器。
             try
             {
-                using var wakeup = new NamedPipeClientStream(
-                    ".",
-                    pipeName,
-                    PipeDirection.InOut,
-                    PipeOptions.Asynchronous);
-                wakeup.Connect(250);
+                server.Disconnect();
             }
-            catch (Exception exception) when (
-                exception is IOException or TimeoutException or OperationCanceledException)
+            catch (Exception exception) when (exception is IOException or InvalidOperationException)
             {
-                // 服务器可能已经退出，或管道已不可用。
+                // 服务器可能尚未连接或已经断开。
             }
 
             try
@@ -75,7 +76,11 @@ public sealed class NamedPipeHelperTests
             }
             catch (TimeoutException)
             {
-                // 测试进程退出时管道等待会被回收，避免测试挂起。
+                // 避免在 Windows 上因管道等待不响应取消而挂起。
+            }
+            catch (InvalidOperationException)
+            {
+                // 服务器可能尚未开始等待连接。
             }
         }
     }
