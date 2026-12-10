@@ -43,7 +43,7 @@ dotnet run --project src/BAWindowsTools.App
 打包 Windows 自包含便携版（需要 `zip`，以及 `shasum` 或 `sha256sum`）：
 
 ```bash
-VERSION=1.0.0-beta.1 ./scripts/pack-windows.sh
+VERSION=1.0.0-beta.2 ./scripts/pack-windows.sh
 ```
 
 产物：`artifacts/release/BAWindowsTools-win-x64.zip` 和 `artifacts/release/SHA256SUMS`。推送 `v*` 标签会触发 GitHub Actions 发布流水线并自动创建 Release。
@@ -91,7 +91,7 @@ M1 骨架 + M2 清理 + M3 去广告 + M4 文件管理 + M5 磁盘空间可视�
 - 界面视觉：Windows 11 Fluent 风格（墨绿强调色、分层卡片、侧栏品牌区、空状态与浅/深色主题适配）
 - Avalonia 壳：清理页、去广告页、文件管理页、磁盘页、模块导航与状态
 - 架构测试、CI（Windows/macOS、Store 渠道、Windows artifact）
-- 发布工程：版本 `1.0.0-beta.1`；打包脚本与 GitHub Actions 发布流水线；自包含 win-x64 便携 zip 与 SHA-256 校验和；中文安装文档
+- 发布工程：版本 `1.0.0-beta.2`；打包脚本与 GitHub Actions 发布流水线；自包含 win-x64 便携 zip 与 SHA-256 校验和；中文安装文档
 - 应用内“关于与更新”页：手动检查更新、下载并校验 SHA-256（暂不支持静默自动替换）
 
 测试：见 CI 输出（Windows/macOS 矩阵，覆盖 Core、各功能模块、UI 与架构测试）。

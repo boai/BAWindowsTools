@@ -2,13 +2,23 @@
 
 本文件记录 BAWindowsTools 的主要变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [未发布]
+## [1.0.0-beta.2] - 2026-12-10
 
 ### 新增
 
 - 文件管理预览：扫描结果展示图片缩略图与文档缩略卡，支持图片并排对比、点击缩略图打开预览弹层。
 - 图片预览支持 JPG/JPEG/PNG/BMP/GIF/TGA/HDR；文本与 Office（DOCX 正文、XLSX 共享字符串、PPTX 首页）提取内容摘要；PDF 等格式显示文档占位预览。预览为只读操作，不执行文件内容。
 - 界面视觉升级：Windows 11 Fluent 风格、墨绿强调色、分层卡片、侧栏品牌区、空状态、状态标签与浅/深色主题适配。
+
+### 修复
+
+- 修复 Windows 下 Helper 命名管道因 UTF-8 BOM 写入导致的通信阻塞，管道协议改为无 BOM UTF-8。
+- 修复 Windows 下磁盘导航与命名管道测试的跨平台问题。
+
+### 说明
+
+- 当前版本为 `1.0.0-beta.2`，Windows x64 便携版，未签名，MIT 许可。
+- 更新仍需手动解压覆盖；Microsoft Store 版本尚未发布。
 
 ## [1.0.0-beta.1] - 2026-12-09
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 构建 Windows x64 自包含便携发布包，并生成 SHA-256 校验和。
-# 用法：VERSION=1.0.0-beta.1 ./scripts/pack-windows.sh
+# 用法：VERSION=1.0.0-beta.2 ./scripts/pack-windows.sh
 # 产物：artifacts/release/BAWindowsTools-win-x64.zip、artifacts/release/SHA256SUMS
 
 set -euo pipefail
@@ -14,7 +14,7 @@ if [ -f "${ROOT}/scripts/env.sh" ]; then
     source "${ROOT}/scripts/env.sh"
 fi
 
-VERSION="${VERSION:-1.0.0-beta.1}"
+VERSION="${VERSION:-1.0.0-beta.2}"
 OUT_DIR="${ROOT}/artifacts/release"
 PUBLISH_DIR="${OUT_DIR}/publish"
 ZIP_NAME="BAWindowsTools-win-x64.zip"
