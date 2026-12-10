@@ -92,6 +92,127 @@ public sealed class FilesPageViewModelTests
     }
 
     [Fact]
+    public async Task Category_tabs_filter_groups_and_keep_counts()
+    {
+        var fake = new FakeFileDedupService
+        {
+            ScanResult = new FileScanResult(
+                [
+                    CreateGroup("img", ".jpg"),
+                    CreateGroup("doc", ".pdf"),
+                    CreateGroup("video", ".mp4"),
+                    CreateGroup("audio", ".mp3")
+                ],
+                8,
+                4,
+                0,
+                4096)
+        };
+        var viewModel = new FilesPageViewModel(fake);
+
+        await viewModel.ScanCommand.ExecuteAsync(null);
+
+        Assert.Equal(4, viewModel.CategoryTabs.Single(tab => tab.Category is null).Count);
+        Assert.Equal(1, viewModel.CategoryTabs.Single(tab => tab.Category == FileCategory.Image).Count);
+        Assert.Equal(1, viewModel.CategoryTabs.Single(tab => tab.Category == FileCategory.Document).Count);
+        Assert.Equal(1, viewModel.CategoryTabs.Single(tab => tab.Category == FileCategory.Video).Count);
+        Assert.Equal(1, viewModel.CategoryTabs.Single(tab => tab.Category == FileCategory.Audio).Count);
+
+        viewModel.SelectedCategoryTab = viewModel.CategoryTabs
+            .Single(tab => tab.Category == FileCategory.Image);
+
+        var imageGroup = Assert.Single(viewModel.FilteredGroups);
+        Assert.Equal(FileCategory.Image, imageGroup.Category);
+
+        viewModel.SelectedCategoryTab = viewModel.CategoryTabs.Single(tab => tab.Category == FileCategory.Video);
+        Assert.Equal(FileCategory.Video, Assert.Single(viewModel.FilteredGroups).Category);
+
+        viewModel.ShowAllCommand.Execute(null);
+        Assert.Equal(4, viewModel.FilteredGroups.Count);
+    }
+
+    [Fact]
+    public async Task Selected_keep_is_used_when_merging_group()
+    {
+        var fake = new FakeFileDedupService
+        {
+            ScanResult = new FileScanResult([CreateGroup("a")], 2, 1, 0, 2048)
+        };
+        var viewModel = new FilesPageViewModel(fake);
+        await viewModel.ScanCommand.ExecuteAsync(null);
+
+        var group = viewModel.Groups[0];
+        var groupId = group.Group.Id;
+        var keepPath = group.Files[1].Path;
+
+        Assert.True(group.Files[0].IsKeepSelected);
+        Assert.False(group.IsKeepCustom);
+
+        group.Files[1].SelectKeepCommand.Execute(null);
+
+        Assert.Equal(keepPath, group.SelectedKeepPath);
+        Assert.True(group.IsKeepCustom);
+        Assert.False(group.Files[0].IsKeepSelected);
+        Assert.True(group.Files[1].IsKeepSelected);
+        Assert.Contains("file1.bin", group.SelectedKeepText, StringComparison.Ordinal);
+
+        await group.MergeCommand.ExecuteAsync(null);
+
+        Assert.NotNull(fake.LastKeepers);
+        Assert.Equal(keepPath, fake.LastKeepers![groupId]);
+        Assert.Empty(viewModel.Groups);
+    }
+
+    [Fact]
+    public async Task Merge_all_only_merges_selected_category()
+    {
+        var fake = new FakeFileDedupService
+        {
+            ScanResult = new FileScanResult(
+                [CreateGroup("img", ".jpg"), CreateGroup("doc", ".pdf")],
+                4,
+                2,
+                0,
+                2048)
+        };
+        var viewModel = new FilesPageViewModel(fake);
+        await viewModel.ScanCommand.ExecuteAsync(null);
+
+        viewModel.SelectedCategoryTab = viewModel.CategoryTabs
+            .Single(tab => tab.Category == FileCategory.Image);
+        await viewModel.MergeAllCommand.ExecuteAsync(null);
+
+        var merged = Assert.Single(fake.MergedGroups);
+        Assert.Equal(".jpg", Path.GetExtension(merged.Recommended.Path));
+        Assert.Single(viewModel.Groups);
+        Assert.Equal(FileCategory.Document, viewModel.Groups[0].Category);
+        Assert.Equal(0, viewModel.CategoryTabs.Single(tab => tab.Category == FileCategory.Image).Count);
+        Assert.Equal(1, viewModel.CategoryTabs.Single(tab => tab.Category == FileCategory.Document).Count);
+    }
+
+    [Fact]
+    public async Task Filtered_empty_state_shows_and_can_return_to_all()
+    {
+        var fake = new FakeFileDedupService
+        {
+            ScanResult = new FileScanResult([CreateGroup("doc", ".pdf")], 2, 1, 0, 2048)
+        };
+        var viewModel = new FilesPageViewModel(fake);
+        await viewModel.ScanCommand.ExecuteAsync(null);
+
+        viewModel.SelectedCategoryTab = viewModel.CategoryTabs
+            .Single(tab => tab.Category == FileCategory.Video);
+
+        Assert.True(viewModel.ShowFilteredEmptyState);
+        Assert.Empty(viewModel.FilteredGroups);
+
+        viewModel.ShowAllCommand.Execute(null);
+
+        Assert.False(viewModel.ShowFilteredEmptyState);
+        Assert.Single(viewModel.FilteredGroups);
+    }
+
+    [Fact]
     public async Task Preview_load_is_single_flight()
     {
         var entry = new DuplicateFileEntry { Path = @"C:\Test\single.txt" };
@@ -118,13 +239,13 @@ public sealed class FilesPageViewModelTests
         return condition();
     }
 
-    private static FileDuplicateGroup CreateGroup(string id)
+    private static FileDuplicateGroup CreateGroup(string id, string extension = ".bin")
     {
         var files = new[]
         {
             new DuplicateFileEntry
             {
-                Path = $@"C:\Test\{id}\file0.bin",
+                Path = $@"C:\Test\{id}\file0{extension}",
                 SizeBytes = 1024,
                 Score = 100,
                 IsRecommended = true,
@@ -132,7 +253,7 @@ public sealed class FilesPageViewModelTests
             },
             new DuplicateFileEntry
             {
-                Path = $@"C:\Test\{id}\file1.bin",
+                Path = $@"C:\Test\{id}\file1{extension}",
                 SizeBytes = 1024,
                 Score = 10,
                 IsRecommended = false
@@ -191,6 +312,8 @@ public sealed class FilesPageViewModelTests
 
         public List<FileDuplicateGroup> MergedGroups { get; } = [];
 
+        public IReadOnlyDictionary<Guid, string>? LastKeepers { get; private set; }
+
         public ValueTask<FileScanResult> ScanAsync(
             FileScanOptions options,
             IProgress<FileScanProgress>? progress = null,
@@ -203,6 +326,7 @@ public sealed class FilesPageViewModelTests
             CancellationToken cancellationToken = default)
         {
             MergedGroups.AddRange(groups);
+            LastKeepers = keepers;
             return ValueTask.FromResult(new FileMergeResult(
                 groups.Count,
                 groups.Sum(group => group.Files.Count - 1),

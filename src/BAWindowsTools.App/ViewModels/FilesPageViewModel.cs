@@ -20,17 +20,26 @@ public sealed partial class DuplicateFileEntryViewModel : ObservableObject, IDis
 
     public DuplicateFileEntryViewModel(
         DuplicateFileEntry entry,
-        Func<DuplicateFileEntryViewModel, Task> openPreviewAsync)
+        Func<DuplicateFileEntryViewModel, Task> openPreviewAsync,
+        Action<DuplicateFileEntryViewModel>? selectKeep = null)
     {
         ArgumentNullException.ThrowIfNull(entry);
         Entry = entry;
         _openPreviewAsync = openPreviewAsync ?? throw new ArgumentNullException(nameof(openPreviewAsync));
         OpenPreviewCommand = new RelayCommand(() => _ = _openPreviewAsync(this));
+        SelectKeepCommand = new RelayCommand(
+            () => selectKeep?.Invoke(this),
+            () => selectKeep is not null);
         ExtensionText = System.IO.Path.GetExtension(entry.Path).TrimStart('.').ToUpperInvariant();
         if (ExtensionText.Length == 0)
         {
             ExtensionText = "FILE";
         }
+
+        Category = FileCategoryClassifier.Classify(entry.Path, FileDuplicateKind.Exact);
+        CategoryText = FileCategoryClassifier.GetName(Category);
+        CategoryGlyph = FileCategoryClassifier.GetGlyph(Category);
+        PreviewKindText = CategoryText;
     }
 
     public DuplicateFileEntry Entry { get; }
@@ -41,6 +50,12 @@ public sealed partial class DuplicateFileEntryViewModel : ObservableObject, IDis
 
     public string ExtensionText { get; }
 
+    public FileCategory Category { get; }
+
+    public string CategoryText { get; }
+
+    public string CategoryGlyph { get; }
+
     public string ScoreText => $"评分 {Entry.Score:0.#}";
 
     public string SizeText => ByteFormatter.Format(Entry.SizeBytes);
@@ -50,6 +65,11 @@ public sealed partial class DuplicateFileEntryViewModel : ObservableObject, IDis
     public string? RecommendationReason => Entry.RecommendationReason;
 
     public IRelayCommand OpenPreviewCommand { get; }
+
+    public IRelayCommand SelectKeepCommand { get; }
+
+    [ObservableProperty]
+    private bool isKeepSelected;
 
     [ObservableProperty]
     private IImage? thumbnail;
@@ -74,6 +94,8 @@ public sealed partial class DuplicateFileEntryViewModel : ObservableObject, IDis
     public bool ShowDocumentContent => ShowDocumentPreview && !IsPreviewLoading;
 
     public bool ShowLoadingPanel => IsPreviewLoading;
+
+    public string KeepText => IsKeepSelected ? "已保留" : "保留";
 
     public Task LoadPreviewAsync(IPreviewService previewService, CancellationToken cancellationToken)
     {
@@ -127,7 +149,7 @@ public sealed partial class DuplicateFileEntryViewModel : ObservableObject, IDis
             {
                 FilePreviewKind.Image => "图片",
                 FilePreviewKind.TextDocument => "文档预览",
-                _ => "文档"
+                _ => CategoryText
             };
 
             if (preview.HasImage)
@@ -178,6 +200,11 @@ public sealed partial class DuplicateFileEntryViewModel : ObservableObject, IDis
         OnPropertyChanged(nameof(ShowLoadingPanel));
     }
 
+    partial void OnIsKeepSelectedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(KeepText));
+    }
+
     partial void OnTextSnippetChanged(string? value)
     {
         OnPropertyChanged(nameof(HasTextSnippet));
@@ -185,8 +212,10 @@ public sealed partial class DuplicateFileEntryViewModel : ObservableObject, IDis
     }
 }
 
-public sealed class FileDuplicateGroupViewModel : IDisposable
+public sealed class FileDuplicateGroupViewModel : ObservableObject, IDisposable
 {
+    private DuplicateFileEntryViewModel? _selectedKeep;
+
     public FileDuplicateGroupViewModel(
         FileDuplicateGroup group,
         Func<FileDuplicateGroupViewModel, Task> mergeAsync,
@@ -200,10 +229,19 @@ public sealed class FileDuplicateGroupViewModel : IDisposable
         Files = group.Files
             .OrderByDescending(file => file.IsRecommended)
             .ThenBy(file => file.Path, StringComparer.OrdinalIgnoreCase)
-            .Select(file => new DuplicateFileEntryViewModel(file, openPreviewAsync))
+            .Select(file => new DuplicateFileEntryViewModel(file, openPreviewAsync, SelectKeep))
             .ToArray();
 
+        if (Files.Count == 0)
+        {
+            throw new ArgumentException("重复组不能为空。", nameof(group));
+        }
+
+        Category = FileCategoryClassifier.Classify(group.Recommended.Path, group.Kind);
+        SelectKeep(Files.FirstOrDefault(file => file.IsRecommended) ?? Files[0]);
         MergeCommand = new AsyncRelayCommand(() => mergeAsync(this));
+        UseRecommendedCommand = new RelayCommand(
+            () => SelectKeep(Files.FirstOrDefault(file => file.IsRecommended) ?? Files[0]));
     }
 
     public FileDuplicateGroup Group { get; }
@@ -211,6 +249,14 @@ public sealed class FileDuplicateGroupViewModel : IDisposable
     public IReadOnlyList<DuplicateFileEntryViewModel> Files { get; }
 
     public IAsyncRelayCommand MergeCommand { get; }
+
+    public IRelayCommand UseRecommendedCommand { get; }
+
+    public FileCategory Category { get; }
+
+    public string CategoryText => FileCategoryClassifier.GetName(Category);
+
+    public string CategoryGlyph => FileCategoryClassifier.GetGlyph(Category);
 
     public string KindText => Group.Kind == FileDuplicateKind.Exact ? "完全重复" : "相似图片";
 
@@ -224,7 +270,34 @@ public sealed class FileDuplicateGroupViewModel : IDisposable
 
     public string RecommendedPath => Group.Recommended.Path;
 
+    public DuplicateFileEntryViewModel SelectedKeep => _selectedKeep ?? Files[0];
+
+    public string SelectedKeepText => $"保留：{SelectedKeep.FileName}";
+
+    public string SelectedKeepPath => SelectedKeep.Path;
+
+    public bool IsKeepCustom => !SelectedKeep.IsRecommended;
+
     public string? Note => Group.Note;
+
+    private void SelectKeep(DuplicateFileEntryViewModel entry)
+    {
+        if (!Files.Contains(entry))
+        {
+            return;
+        }
+
+        _selectedKeep = entry;
+        foreach (var file in Files)
+        {
+            file.IsKeepSelected = ReferenceEquals(file, entry);
+        }
+
+        OnPropertyChanged(nameof(SelectedKeep));
+        OnPropertyChanged(nameof(SelectedKeepText));
+        OnPropertyChanged(nameof(SelectedKeepPath));
+        OnPropertyChanged(nameof(IsKeepCustom));
+    }
 
     public void Dispose()
     {
@@ -232,6 +305,32 @@ public sealed class FileDuplicateGroupViewModel : IDisposable
         {
             file.Dispose();
         }
+    }
+}
+
+public sealed partial class FileCategoryTabViewModel : ObservableObject
+{
+    public FileCategoryTabViewModel(FileCategory? category, string name, string glyph)
+    {
+        Category = category;
+        Name = name;
+        Glyph = glyph;
+    }
+
+    public FileCategory? Category { get; }
+
+    public string Name { get; }
+
+    public string Glyph { get; }
+
+    [ObservableProperty]
+    private int count;
+
+    public string CountText => Count.ToString();
+
+    partial void OnCountChanged(int value)
+    {
+        OnPropertyChanged(nameof(CountText));
     }
 }
 
@@ -257,37 +356,75 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private DuplicateFileEntryViewModel? previewEntry;
 
+    [ObservableProperty]
+    private FileCategoryTabViewModel? selectedCategoryTab;
+
     public FilesPageViewModel(IFileDedupService service, IPreviewService? previewService = null)
     {
         _service = service ?? throw new ArgumentNullException(nameof(service));
         _previewService = previewService;
+
+        CategoryTabs =
+        [
+            new FileCategoryTabViewModel(null, "全部", "◉"),
+            new FileCategoryTabViewModel(FileCategory.Image, "图片", "图"),
+            new FileCategoryTabViewModel(FileCategory.Document, "文档", "文"),
+            new FileCategoryTabViewModel(FileCategory.Video, "视频", "影"),
+            new FileCategoryTabViewModel(FileCategory.Audio, "音乐", "音"),
+            new FileCategoryTabViewModel(FileCategory.Other, "其他", "档")
+        ];
         ScanCommand = new AsyncRelayCommand(ScanAsync, () => !IsBusy);
-        MergeAllCommand = new AsyncRelayCommand(MergeAllAsync, () => !IsBusy && Groups.Count > 0);
+        MergeAllCommand = new AsyncRelayCommand(
+            MergeAllAsync,
+            () => !IsBusy && FilteredGroups.Count > 0);
+        ShowAllCommand = new RelayCommand(() => SelectedCategoryTab = CategoryTabs[0]);
         ClosePreviewCommand = new RelayCommand(() => PreviewEntry = null);
+
+        SelectedCategoryTab = CategoryTabs[0];
     }
 
     public ObservableCollection<FileDuplicateGroupViewModel> Groups { get; } = [];
+
+    public ObservableCollection<FileDuplicateGroupViewModel> FilteredGroups { get; } = [];
+
+    public IReadOnlyList<FileCategoryTabViewModel> CategoryTabs { get; }
 
     public IAsyncRelayCommand ScanCommand { get; }
 
     public IAsyncRelayCommand MergeAllCommand { get; }
 
+    public IRelayCommand ShowAllCommand { get; }
+
     public IRelayCommand ClosePreviewCommand { get; }
 
     public bool ShowEmptyState => !IsBusy && !HasGroups;
 
+    public bool ShowFilteredEmptyState => !IsBusy && HasGroups && FilteredGroups.Count == 0;
+
     public bool IsPreviewOpen => PreviewEntry is not null;
+
+    public string MergeAllText => SelectedCategoryTab?.Category is null
+        ? "一键合并全部"
+        : "合并本类全部";
 
     partial void OnIsBusyChanged(bool value)
     {
         ScanCommand.NotifyCanExecuteChanged();
         MergeAllCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(ShowEmptyState));
+        OnPropertyChanged(nameof(ShowFilteredEmptyState));
     }
 
     partial void OnHasGroupsChanged(bool value)
     {
         OnPropertyChanged(nameof(ShowEmptyState));
+        OnPropertyChanged(nameof(ShowFilteredEmptyState));
+    }
+
+    partial void OnSelectedCategoryTabChanged(FileCategoryTabViewModel? value)
+    {
+        RebuildFilteredGroups();
+        OnPropertyChanged(nameof(MergeAllText));
     }
 
     partial void OnPreviewEntryChanged(DuplicateFileEntryViewModel? value)
@@ -320,12 +457,18 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
                 },
                 progress);
 
-            foreach (var group in result.Groups)
+            foreach (var group in result.Groups
+                .Select(group => new FileDuplicateGroupViewModel(group, MergeGroupAsync, OpenPreviewAsync))
+                .OrderBy(group => group.Category)
+                .ThenBy(group => group.IsExact ? 0 : 1)
+                .ThenByDescending(group => group.Group.ReclaimableBytes)
+                .ThenBy(group => group.RecommendedPath, StringComparer.CurrentCultureIgnoreCase))
             {
-                Groups.Add(new FileDuplicateGroupViewModel(group, MergeGroupAsync, OpenPreviewAsync));
+                Groups.Add(group);
             }
 
             UpdateSummary();
+            RebuildFilteredGroups();
             StatusText = result.Groups.Count == 0
                 ? "没有找到可合并的重复文件。"
                 : "扫描完成。可以一键合并全部，或按组合并。";
@@ -345,7 +488,8 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
 
     private async Task MergeAllAsync()
     {
-        if (IsBusy || Groups.Count == 0)
+        var targets = FilteredGroups.ToArray();
+        if (IsBusy || targets.Length == 0)
         {
             return;
         }
@@ -356,10 +500,21 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
 
         try
         {
-            var groups = Groups.Select(group => group.Group).ToArray();
-            var result = await _service.MergeAsync(groups);
-            ClearGroups();
+            var keepers = targets.ToDictionary(
+                group => group.Group.Id,
+                group => group.SelectedKeepPath);
+            var result = await _service.MergeAsync(
+                targets.Select(group => group.Group).ToArray(),
+                keepers);
+
+            foreach (var group in targets)
+            {
+                Groups.Remove(group);
+                group.Dispose();
+            }
+
             UpdateSummary();
+            RebuildFilteredGroups();
             StatusText = BuildMergeStatus(result);
         }
         catch (Exception exception)
@@ -386,10 +541,15 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
 
         try
         {
-            var result = await _service.MergeAsync([group.Group]);
+            var keepers = new Dictionary<Guid, string>
+            {
+                [group.Group.Id] = group.SelectedKeepPath
+            };
+            var result = await _service.MergeAsync([group.Group], keepers);
             Groups.Remove(group);
             group.Dispose();
             UpdateSummary();
+            RebuildFilteredGroups();
             StatusText = BuildMergeStatus(result);
         }
         catch (Exception exception)
@@ -409,6 +569,35 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
         SummaryText = Groups.Count == 0
             ? "没有剩余的重复组"
             : $"{Groups.Count} 组 · 可回收 {ByteFormatter.Format(Groups.Sum(group => group.Group.ReclaimableBytes))}";
+    }
+
+    private void RebuildFilteredGroups()
+    {
+        var category = SelectedCategoryTab?.Category;
+        FilteredGroups.Clear();
+
+        foreach (var group in Groups)
+        {
+            if (category is null || group.Category == category)
+            {
+                FilteredGroups.Add(group);
+            }
+        }
+
+        UpdateTabCounts();
+        OnPropertyChanged(nameof(ShowFilteredEmptyState));
+        OnPropertyChanged(nameof(MergeAllText));
+        MergeAllCommand.NotifyCanExecuteChanged();
+    }
+
+    private void UpdateTabCounts()
+    {
+        foreach (var tab in CategoryTabs)
+        {
+            tab.Count = tab.Category is null
+                ? Groups.Count
+                : Groups.Count(group => group.Category == tab.Category);
+        }
     }
 
     private static string BuildMergeStatus(FileMergeResult result)
@@ -470,5 +659,9 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
         }
 
         Groups.Clear();
+        FilteredGroups.Clear();
+        UpdateTabCounts();
+        OnPropertyChanged(nameof(ShowFilteredEmptyState));
+        MergeAllCommand.NotifyCanExecuteChanged();
     }
 }

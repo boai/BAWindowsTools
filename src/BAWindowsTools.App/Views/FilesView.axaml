@@ -25,7 +25,7 @@
                                         Classes="primary"
                                         Command="{Binding ScanCommand}"
                                         MinWidth="96" />
-                                <Button Content="一键合并全部"
+                                <Button Content="{Binding MergeAllText}"
                                         Classes="danger"
                                         Command="{Binding MergeAllCommand}"
                                         MinWidth="128" />
@@ -56,6 +56,41 @@
                     </StackPanel>
                 </Border>
 
+                <Border Classes="card tight" IsVisible="{Binding HasGroups}">
+                    <ListBox Classes="tabs"
+                             ItemsSource="{Binding CategoryTabs}"
+                             SelectedItem="{Binding SelectedCategoryTab}">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FileCategoryTabViewModel">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Text="{Binding Glyph}"
+                                               FontSize="11"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource AccentTextBrush}"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding Name}"
+                                               FontSize="12"
+                                               FontWeight="SemiBold"
+                                               VerticalAlignment="Center" />
+                                    <Border Classes="chip" Padding="6,1">
+                                        <TextBlock Text="{Binding CountText}" Classes="chip-text" />
+                                    </Border>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Border>
+
+                <TextBlock Text="点击缩略图查看预览；每组可选择保留项，默认使用智能推荐。"
+                           Classes="subtle"
+                           IsVisible="{Binding HasGroups}"
+                           Margin="2,0" />
+
                 <Border Classes="card" IsVisible="{Binding ShowEmptyState}">
                     <StackPanel Spacing="10"
                                 HorizontalAlignment="Center"
@@ -85,14 +120,53 @@
                     </StackPanel>
                 </Border>
 
-                <ItemsControl ItemsSource="{Binding Groups}">
+                <Border Classes="card" IsVisible="{Binding ShowFilteredEmptyState}">
+                    <StackPanel Spacing="10"
+                                HorizontalAlignment="Center"
+                                Margin="0,16">
+                        <Border Width="46"
+                                Height="46"
+                                CornerRadius="14"
+                                Background="{DynamicResource AccentSoftBrush}"
+                                HorizontalAlignment="Center">
+                            <TextBlock Text="⌁"
+                                       FontSize="22"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="该分类没有重复文件" Classes="empty-title" />
+                        <TextBlock Text="切换到其他分类，或查看全部重复组。"
+                                   Classes="muted"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   MaxWidth="360" />
+                        <Button Content="查看全部"
+                                Classes="primary"
+                                Command="{Binding ShowAllCommand}"
+                                HorizontalAlignment="Center"
+                                Margin="0,4,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <ItemsControl ItemsSource="{Binding FilteredGroups}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:FileDuplicateGroupViewModel">
                             <Border Classes="card" Margin="0,0,0,12">
                                 <StackPanel Spacing="14">
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                        <StackPanel Spacing="6">
+                                        <StackPanel Spacing="8">
                                             <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <Border Classes="chip" Classes.accent="True">
+                                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                                        <TextBlock Text="{Binding CategoryGlyph}"
+                                                                   Classes="chip-text"
+                                                                   Classes.accent="True" />
+                                                        <TextBlock Text="{Binding CategoryText}"
+                                                                   Classes="chip-text"
+                                                                   Classes.accent="True" />
+                                                    </StackPanel>
+                                                </Border>
                                                 <Border Classes="chip"
                                                         Classes.accent="{Binding IsExact}">
                                                     <TextBlock Text="{Binding KindText}"
@@ -111,15 +185,24 @@
                                                            Classes="subtle"
                                                            VerticalAlignment="Center" />
                                             </StackPanel>
-                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
-                                                <TextBlock Text="推荐保留"
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                                                <TextBlock Text="{Binding SelectedKeepText}"
                                                            Classes="subtle"
                                                            VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="1"
-                                                           Text="{Binding RecommendedPath}"
+                                                           Text="{Binding SelectedKeepPath}"
                                                            Classes="path"
                                                            TextTrimming="CharacterEllipsis"
-                                                           VerticalAlignment="Center" />
+                                                           VerticalAlignment="Center"
+                                                           ToolTip.Tip="{Binding SelectedKeepPath}" />
+                                                <Button Grid.Column="2"
+                                                        Content="恢复推荐"
+                                                        Classes="ghost"
+                                                        Command="{Binding UseRecommendedCommand}"
+                                                        IsVisible="{Binding IsKeepCustom}"
+                                                        FontSize="10.5"
+                                                        Padding="8,3"
+                                                        MinHeight="24" />
                                             </Grid>
                                         </StackPanel>
                                         <Button Grid.Column="1"
@@ -140,84 +223,86 @@
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="vm:DuplicateFileEntryViewModel">
-                                                <Button Classes="tile"
+                                                <Border Classes="tile-card"
                                                         Width="188"
-                                                        Margin="0,0,6,10"
-                                                        Command="{Binding OpenPreviewCommand}"
-                                                        ToolTip.Tip="点击查看预览">
+                                                        Margin="0,0,6,10">
                                                     <StackPanel Spacing="7">
-                                                        <Border Classes="thumb"
-                                                                Classes.recommended="{Binding IsRecommended}"
-                                                                Height="112"
-                                                                ClipToBounds="True">
-                                                            <Grid ClipToBounds="True">
-                                                                <Image Source="{Binding Thumbnail}"
-                                                                       Stretch="UniformToFill"
-                                                                       IsVisible="{Binding HasThumbnail}" />
+                                                        <Button Classes="tile-preview"
+                                                                Command="{Binding OpenPreviewCommand}"
+                                                                ToolTip.Tip="点击查看预览">
+                                                            <Border Classes="thumb"
+                                                                    Classes.recommended="{Binding IsRecommended}"
+                                                                    Height="112"
+                                                                    ClipToBounds="True">
+                                                                <Grid ClipToBounds="True">
+                                                                    <Image Source="{Binding Thumbnail}"
+                                                                           Stretch="UniformToFill"
+                                                                           IsVisible="{Binding HasThumbnail}" />
 
-                                                                <Grid IsVisible="{Binding ShowDocumentPreview}">
-                                                                    <StackPanel Margin="10" Spacing="6">
-                                                                        <StackPanel Orientation="Horizontal" Spacing="6">
-                                                                            <Border Classes="chip" Classes.accent="True">
-                                                                                <TextBlock Text="{Binding ExtensionText}"
-                                                                                           Classes="chip-text"
-                                                                                           Classes.accent="True" />
-                                                                            </Border>
-                                                                            <TextBlock Text="{Binding PreviewKindText}"
-                                                                                       Classes="subtle"
-                                                                                       VerticalAlignment="Center" />
+                                                                    <Grid IsVisible="{Binding ShowDocumentPreview}">
+                                                                        <StackPanel Margin="10" Spacing="6">
+                                                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                                                <Border Classes="chip" Classes.accent="True">
+                                                                                    <TextBlock Text="{Binding ExtensionText}"
+                                                                                               Classes="chip-text"
+                                                                                               Classes.accent="True" />
+                                                                                </Border>
+                                                                                <TextBlock Text="{Binding PreviewKindText}"
+                                                                                           Classes="subtle"
+                                                                                           VerticalAlignment="Center" />
+                                                                            </StackPanel>
+                                                                            <TextBlock Text="{Binding TextSnippet}"
+                                                                                       IsVisible="{Binding HasTextSnippet}"
+                                                                                       FontSize="8.5"
+                                                                                       LineHeight="12"
+                                                                                       Foreground="{DynamicResource PaperTextBrush}"
+                                                                                       TextWrapping="Wrap"
+                                                                                       MaxHeight="62" />
+                                                                            <StackPanel IsVisible="{Binding ShowPlaceholderLines}"
+                                                                                        Spacing="5"
+                                                                                        Margin="0,4,0,0">
+                                                                                <Rectangle Height="3"
+                                                                                           RadiusX="1.5"
+                                                                                           RadiusY="1.5"
+                                                                                           Fill="{DynamicResource PaperLineBrush}" />
+                                                                                <Rectangle Height="3"
+                                                                                           Width="124"
+                                                                                           HorizontalAlignment="Left"
+                                                                                           RadiusX="1.5"
+                                                                                           RadiusY="1.5"
+                                                                                           Fill="{DynamicResource PaperLineBrush}" />
+                                                                                <Rectangle Height="3"
+                                                                                           Width="96"
+                                                                                           HorizontalAlignment="Left"
+                                                                                           RadiusX="1.5"
+                                                                                           RadiusY="1.5"
+                                                                                           Fill="{DynamicResource PaperLineBrush}" />
+                                                                            </StackPanel>
                                                                         </StackPanel>
-                                                                        <TextBlock Text="{Binding TextSnippet}"
-                                                                                   IsVisible="{Binding HasTextSnippet}"
-                                                                                   FontSize="8.5"
-                                                                                   LineHeight="12"
-                                                                                   Foreground="{DynamicResource PaperTextBrush}"
-                                                                                   TextWrapping="Wrap"
-                                                                                   MaxHeight="62" />
-                                                                        <StackPanel IsVisible="{Binding ShowPlaceholderLines}"
-                                                                                    Spacing="5"
-                                                                                    Margin="0,4,0,0">
-                                                                            <Rectangle Height="3"
-                                                                                       RadiusX="1.5"
-                                                                                       RadiusY="1.5"
-                                                                                       Fill="{DynamicResource PaperLineBrush}" />
-                                                                            <Rectangle Height="3"
-                                                                                       Width="124"
-                                                                                       HorizontalAlignment="Left"
-                                                                                       RadiusX="1.5"
-                                                                                       RadiusY="1.5"
-                                                                                       Fill="{DynamicResource PaperLineBrush}" />
-                                                                            <Rectangle Height="3"
-                                                                                       Width="96"
-                                                                                       HorizontalAlignment="Left"
-                                                                                       RadiusX="1.5"
-                                                                                       RadiusY="1.5"
-                                                                                       Fill="{DynamicResource PaperLineBrush}" />
-                                                                        </StackPanel>
-                                                                    </StackPanel>
+                                                                    </Grid>
+
+                                                                    <Border Classes="chip"
+                                                                            Classes.accent="True"
+                                                                            HorizontalAlignment="Left"
+                                                                            VerticalAlignment="Top"
+                                                                            Margin="6"
+                                                                            IsVisible="{Binding IsRecommended}">
+                                                                        <TextBlock Text="推荐"
+                                                                                   Classes="chip-text"
+                                                                                   Classes.accent="True" />
+                                                                    </Border>
+
+                                                                    <Border Background="#66000000"
+                                                                            IsVisible="{Binding IsPreviewLoading}">
+                                                                        <TextBlock Text="预览加载中…"
+                                                                                   FontSize="10"
+                                                                                   Foreground="White"
+                                                                                   HorizontalAlignment="Center"
+                                                                                   VerticalAlignment="Center" />
+                                                                    </Border>
                                                                 </Grid>
-
-                                                                <Border Classes="chip"
-                                                                        Classes.accent="True"
-                                                                        HorizontalAlignment="Left"
-                                                                        VerticalAlignment="Top"
-                                                                        Margin="6"
-                                                                        IsVisible="{Binding IsRecommended}">
-                                                                    <TextBlock Text="推荐"
-                                                                               Classes="chip-text"
-                                                                               Classes.accent="True" />
-                                                                </Border>
-
-                                                                <Border Background="#66000000"
-                                                                        IsVisible="{Binding IsPreviewLoading}">
-                                                                    <TextBlock Text="预览加载中…"
-                                                                               FontSize="10"
-                                                                               Foreground="White"
-                                                                               HorizontalAlignment="Center"
-                                                                               VerticalAlignment="Center" />
-                                                                </Border>
-                                                            </Grid>
-                                                        </Border>
+                                                            </Border>
+                                                        </Button>
 
                                                         <StackPanel Spacing="1">
                                                             <TextBlock Text="{Binding FileName}"
@@ -231,15 +316,22 @@
                                                                        TextTrimming="CharacterEllipsis" />
                                                         </StackPanel>
 
-                                                        <StackPanel Orientation="Horizontal" Spacing="5">
-                                                            <TextBlock Text="{Binding ExtensionText}" Classes="subtle" />
-                                                            <TextBlock Text="·" Classes="subtle" />
-                                                            <TextBlock Text="{Binding SizeText}" Classes="subtle" />
-                                                            <TextBlock Text="·" Classes="subtle" />
-                                                            <TextBlock Text="{Binding ScoreText}" Classes="subtle" />
-                                                        </StackPanel>
+                                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                                            <StackPanel Orientation="Horizontal"
+                                                                        Spacing="5"
+                                                                        VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding ExtensionText}" Classes="subtle" />
+                                                                <TextBlock Text="·" Classes="subtle" />
+                                                                <TextBlock Text="{Binding SizeText}" Classes="subtle" />
+                                                            </StackPanel>
+                                                            <Button Grid.Column="1"
+                                                                    Content="{Binding KeepText}"
+                                                                    Classes="keep"
+                                                                    Classes.selected="{Binding IsKeepSelected}"
+                                                                    Command="{Binding SelectKeepCommand}" />
+                                                        </Grid>
                                                     </StackPanel>
-                                                </Button>
+                                                </Border>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
