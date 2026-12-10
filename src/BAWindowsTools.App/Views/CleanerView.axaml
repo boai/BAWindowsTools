@@ -4,64 +4,133 @@
              x:Class="BAWindowsTools.App.Views.CleanerView"
              x:DataType="vm:CleanerPageViewModel">
     <ScrollViewer>
-        <StackPanel Margin="32,28" Spacing="18">
+        <StackPanel Margin="36,30,36,40" Spacing="20">
             <StackPanel Spacing="6">
-                <TextBlock Text="清理" FontSize="28" FontWeight="Bold" />
+                <TextBlock Text="SYSTEM CARE · 系统清理" Classes="eyebrow" />
+                <TextBlock Text="清理" Classes="page-title" />
                 <TextBlock Text="扫描系统与应用缓存。删除项进入隔离区，可恢复。"
-                           FontSize="14"
-                           Opacity="0.75"
-                           TextWrapping="Wrap" />
+                           Classes="page-subtitle"
+                           MaxWidth="720"
+                           HorizontalAlignment="Left" />
             </StackPanel>
 
-            <StackPanel Orientation="Horizontal" Spacing="10">
-                <Button Content="扫描" Command="{Binding ScanCommand}" MinWidth="96" />
-                <Button Content="清理选中项" Command="{Binding CleanCommand}" MinWidth="120" />
-                <Button Content="取消" Command="{Binding CancelCommand}" MinWidth="80" />
-                <TextBlock Text="{Binding SummaryText}"
-                           VerticalAlignment="Center"
-                           Opacity="0.75" />
-            </StackPanel>
+            <Border Classes="card">
+                <StackPanel Spacing="14">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="8"
+                                    VerticalAlignment="Center">
+                            <Button Content="扫描"
+                                    Classes="primary"
+                                    Command="{Binding ScanCommand}"
+                                    MinWidth="96" />
+                            <Button Content="清理选中项"
+                                    Classes="danger"
+                                    Command="{Binding CleanCommand}"
+                                    MinWidth="120" />
+                            <Button Content="取消"
+                                    Classes="ghost"
+                                    Command="{Binding CancelCommand}"
+                                    IsVisible="{Binding IsBusy}"
+                                    MinWidth="72" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Spacing="2">
+                            <TextBlock Text="{Binding SummaryText}"
+                                       Classes="metric"
+                                       HorizontalAlignment="Right" />
+                            <TextBlock Text="扫描结果"
+                                       Classes="metric-label"
+                                       HorizontalAlignment="Right" />
+                        </StackPanel>
+                    </Grid>
 
-            <ProgressBar IsIndeterminate="True"
-                         IsVisible="{Binding IsBusy}"
-                         Height="4" />
+                    <ProgressBar IsIndeterminate="True"
+                                 IsVisible="{Binding IsBusy}" />
 
-            <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" Opacity="0.8" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Ellipse Width="6"
+                                 Height="6"
+                                 Fill="{DynamicResource AccentBrush}"
+                                 VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding StatusText}" Classes="status" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card" IsVisible="{Binding ShowEmptyState}">
+                <StackPanel Spacing="10"
+                            HorizontalAlignment="Center"
+                            Margin="0,16">
+                    <Border Width="46"
+                            Height="46"
+                            CornerRadius="14"
+                            Background="{DynamicResource AccentSoftBrush}"
+                            HorizontalAlignment="Center">
+                        <TextBlock Text="✦"
+                                   FontSize="22"
+                                   Foreground="{DynamicResource AccentBrush}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Text="还没有扫描结果" Classes="empty-title" />
+                    <TextBlock Text="开始扫描后，可清理项会按安全等级列在这里。"
+                               Classes="muted"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap"
+                               MaxWidth="380" />
+                    <Button Content="开始扫描"
+                            Classes="primary"
+                            Command="{Binding ScanCommand}"
+                            HorizontalAlignment="Center"
+                            Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
 
             <ItemsControl ItemsSource="{Binding Rules}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:CleanupRuleResultViewModel">
-                        <Border Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
-                                BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}"
-                                BorderThickness="1"
-                                CornerRadius="10"
-                                Padding="14"
-                                Margin="0,0,0,8">
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                        <Border Classes="card" Margin="0,0,0,10">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
                                 <CheckBox Grid.Column="0"
                                           IsChecked="{Binding IsSelected}"
                                           IsEnabled="{Binding CanClean}"
-                                          VerticalAlignment="Top" />
-                                <StackPanel Grid.Column="1" Spacing="3">
+                                          VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="1" Spacing="5">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
-                                        <TextBlock Text="{Binding RiskText}"
-                                                   FontSize="11"
-                                                   Opacity="0.6"
+                                        <TextBlock Text="{Binding Name}"
+                                                   FontSize="14"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}"
                                                    VerticalAlignment="Center" />
+                                        <Border Classes="chip"
+                                                Classes.safe="{Binding IsSafeRisk}"
+                                                Classes.caution="{Binding IsCautionRisk}"
+                                                Classes.protected="{Binding IsProtectedRisk}">
+                                            <TextBlock Text="{Binding RiskText}"
+                                                       Classes="chip-text"
+                                                       Classes.safe="{Binding IsSafeRisk}"
+                                                       Classes.caution="{Binding IsCautionRisk}"
+                                                       Classes.protected="{Binding IsProtectedRisk}" />
+                                        </Border>
                                     </StackPanel>
                                     <TextBlock Text="{Binding Description}"
-                                               FontSize="12"
-                                               Opacity="0.65"
+                                               Classes="muted"
                                                TextWrapping="Wrap" />
                                 </StackPanel>
-                                <StackPanel Grid.Column="2" HorizontalAlignment="Right" Spacing="2">
+                                <StackPanel Grid.Column="2"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Center"
+                                            Spacing="2">
                                     <TextBlock Text="{Binding SizeText}"
+                                               FontSize="16"
                                                FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextPrimaryBrush}"
                                                HorizontalAlignment="Right" />
                                     <TextBlock Text="{Binding FileCountText}"
-                                               FontSize="11"
-                                               Opacity="0.6"
+                                               Classes="subtle"
                                                HorizontalAlignment="Right" />
                                 </StackPanel>
                             </Grid>

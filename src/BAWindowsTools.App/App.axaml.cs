@@ -120,7 +120,7 @@ public partial class App : Application
                 journal,
                 platform,
                 loggerFactory.Create(FileDedupService.ModuleId));
-            var filesPage = new FilesPageViewModel(fileService);
+            var filesPage = new FilesPageViewModel(fileService, new PreviewService());
 
             var diskService = new DiskUsageService(
                 platform,
@@ -162,6 +162,7 @@ public partial class App : Application
 
             desktop.ShutdownRequested += (_, _) =>
             {
+                filesPage.Dispose();
                 host.ShutdownAsync().AsTask().GetAwaiter().GetResult();
                 _httpClient?.Dispose();
                 _services?.Dispose();

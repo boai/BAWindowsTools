@@ -41,13 +41,19 @@ public partial class DiskPageViewModel : ObservableObject
     private string statusText = "选择磁盘后点击扫描。";
 
     [ObservableProperty]
-    private string summaryText = string.Empty;
+    private string summaryText = "尚未扫描";
 
     [ObservableProperty]
     private bool isBusy;
 
     [ObservableProperty]
     private bool canGoUp;
+
+    [ObservableProperty]
+    private bool hasChildren;
+
+    [ObservableProperty]
+    private bool hasScanned;
 
     public DiskPageViewModel(IDiskUsageService service)
     {
@@ -70,11 +76,31 @@ public partial class DiskPageViewModel : ObservableObject
 
     public IAsyncRelayCommand UpCommand { get; }
 
+    public bool ShowEmptyState => !IsBusy && !HasChildren;
+
+    public string EmptyStateTitle => HasScanned ? "该目录没有子项" : "选择磁盘开始分析";
+
+    public string EmptyStateHint => HasScanned
+        ? "可以返回上一级，或选择其他磁盘继续分析。"
+        : "扫描完成后，较大的目录会以 Treemap 形式呈现，可点击下钻。";
+
     partial void OnIsBusyChanged(bool value)
     {
         LoadVolumesCommand.NotifyCanExecuteChanged();
         ScanCommand.NotifyCanExecuteChanged();
         UpCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(ShowEmptyState));
+    }
+
+    partial void OnHasChildrenChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowEmptyState));
+    }
+
+    partial void OnHasScannedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(EmptyStateTitle));
+        OnPropertyChanged(nameof(EmptyStateHint));
     }
 
     partial void OnSelectedVolumeChanged(DiskVolumeInfo? value)
@@ -189,6 +215,8 @@ public partial class DiskPageViewModel : ObservableObject
             CurrentChildren.Add(new DiskNodeViewModel(node, OpenNodeAsync));
         }
 
+        HasChildren = CurrentChildren.Count > 0;
+        HasScanned = true;
         OnPropertyChanged(nameof(TreemapNodes));
         SummaryText = $"{result.FilesScanned:N0} 个文件 · {ByteFormatter.Format(result.Root.SizeBytes)}";
         StatusText = $"扫描完成：{result.DirectoriesScanned:N0} 个目录，耗时 {result.Duration.TotalSeconds:0.0}s";

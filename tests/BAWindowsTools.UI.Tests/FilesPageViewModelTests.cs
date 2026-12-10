@@ -1,3 +1,4 @@
+using BAWindowsTools.App.Services;
 using BAWindowsTools.App.ViewModels;
 using BAWindowsTools.Sdk;
 
@@ -61,6 +62,62 @@ public sealed class FilesPageViewModelTests
         Assert.Contains("合并", viewModel.StatusText, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Scan_loads_previews_and_overlay_opens_and_closes()
+    {
+        var fake = new FakeFileDedupService
+        {
+            ScanResult = new FileScanResult([CreateGroup("a")], 2, 1, 0, 2048)
+        };
+        var viewModel = new FilesPageViewModel(fake, new FakePreviewService());
+
+        await viewModel.ScanCommand.ExecuteAsync(null);
+        Assert.True(
+            await WaitUntilAsync(() => viewModel.Groups[0].Files.All(file => file.HasTextSnippet)),
+            "预览未在超时前加载");
+
+        var entry = viewModel.Groups[0].Files[0];
+        Assert.Equal("文档预览", entry.PreviewKindText);
+        Assert.True(entry.HasTextSnippet);
+
+        entry.OpenPreviewCommand.Execute(null);
+
+        Assert.True(viewModel.IsPreviewOpen);
+        Assert.Same(entry, viewModel.PreviewEntry);
+
+        viewModel.ClosePreviewCommand.Execute(null);
+
+        Assert.False(viewModel.IsPreviewOpen);
+        Assert.Null(viewModel.PreviewEntry);
+    }
+
+    [Fact]
+    public async Task Preview_load_is_single_flight()
+    {
+        var entry = new DuplicateFileEntry { Path = @"C:\Test\single.txt" };
+        using var viewModel = new DuplicateFileEntryViewModel(entry, _ => Task.CompletedTask);
+        var service = new GatedPreviewService();
+
+        var first = viewModel.LoadPreviewAsync(service, CancellationToken.None);
+        var second = viewModel.LoadPreviewAsync(service, CancellationToken.None);
+        service.Complete();
+        await Task.WhenAll(first, second);
+
+        Assert.Equal(1, service.CallCount);
+        Assert.True(viewModel.HasTextSnippet);
+    }
+
+    private static async Task<bool> WaitUntilAsync(Func<bool> condition)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (!condition() && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(10);
+        }
+
+        return condition();
+    }
+
     private static FileDuplicateGroup CreateGroup(string id)
     {
         var files = new[]
@@ -87,6 +144,45 @@ public sealed class FilesPageViewModelTests
             Kind = FileDuplicateKind.Exact,
             Files = files
         };
+    }
+
+    private sealed class GatedPreviewService : IPreviewService
+    {
+        private readonly TaskCompletionSource<FilePreview> _gate =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public int CallCount { get; private set; }
+
+        public Task<FilePreview> LoadAsync(string path, CancellationToken cancellationToken = default)
+        {
+            CallCount++;
+            return _gate.Task;
+        }
+
+        public void Complete()
+        {
+            _gate.SetResult(new FilePreview(
+                FilePreviewKind.TextDocument,
+                "TXT",
+                0,
+                0,
+                null,
+                "预览文本"));
+        }
+    }
+
+    private sealed class FakePreviewService : IPreviewService
+    {
+        public Task<FilePreview> LoadAsync(string path, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(new FilePreview(
+                FilePreviewKind.TextDocument,
+                "BIN",
+                0,
+                0,
+                null,
+                "预览文本"));
+        }
     }
 
     private sealed class FakeFileDedupService : IFileDedupService

@@ -71,6 +71,12 @@ public sealed class CleanupRuleResultViewModel : ObservableObject
     };
 
     public bool CanClean => Rule.Risk != CleanupRisk.Protected;
+
+    public bool IsSafeRisk => Rule.Risk == CleanupRisk.Safe;
+
+    public bool IsCautionRisk => Rule.Risk == CleanupRisk.Caution;
+
+    public bool IsProtectedRisk => Rule.Risk == CleanupRisk.Protected;
 }
 
 public partial class CleanerPageViewModel : ObservableObject
@@ -106,11 +112,19 @@ public partial class CleanerPageViewModel : ObservableObject
 
     public IRelayCommand CancelCommand { get; }
 
+    public bool ShowEmptyState => !IsBusy && !HasResults;
+
     partial void OnIsBusyChanged(bool value)
     {
         ScanCommand.NotifyCanExecuteChanged();
         CleanCommand.NotifyCanExecuteChanged();
         CancelCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(ShowEmptyState));
+    }
+
+    partial void OnHasResultsChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowEmptyState));
     }
 
     private bool CanClean()

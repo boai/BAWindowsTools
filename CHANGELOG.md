@@ -2,6 +2,14 @@
 
 本文件记录 BAWindowsTools 的主要变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [未发布]
+
+### 新增
+
+- 文件管理预览：扫描结果展示图片缩略图与文档缩略卡，支持图片并排对比、点击缩略图打开预览弹层。
+- 图片预览支持 JPG/JPEG/PNG/BMP/GIF/TGA/HDR；文本与 Office（DOCX 正文、XLSX 共享字符串、PPTX 首页）提取内容摘要；PDF 等格式显示文档占位预览。预览为只读操作，不执行文件内容。
+- 界面视觉升级：Windows 11 Fluent 风格、墨绿强调色、分层卡片、侧栏品牌区、空状态、状态标签与浅/深色主题适配。
+
 ## [1.0.0-beta.1] - 2026-12-09
 
 ### 新增

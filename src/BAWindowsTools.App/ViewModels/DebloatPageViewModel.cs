@@ -50,6 +50,18 @@ public sealed class DebloatItemViewModel : ObservableObject
 
     public bool CanApply => Item.Risk != CleanupRisk.Protected;
 
+    public bool IsSafeRisk => Item.Risk == CleanupRisk.Safe;
+
+    public bool IsCautionRisk => Item.Risk == CleanupRisk.Caution;
+
+    public bool IsProtectedRisk => Item.Risk == CleanupRisk.Protected;
+
+    public bool IsApplied => State == DebloatItemState.Applied;
+
+    public bool IsNotApplied => State == DebloatItemState.NotApplied;
+
+    public bool IsMixed => State == DebloatItemState.Mixed;
+
     public void UpdateState(DebloatItemState state)
     {
         if (State == state)
@@ -59,6 +71,9 @@ public sealed class DebloatItemViewModel : ObservableObject
 
         State = state;
         OnPropertyChanged(nameof(StateText));
+        OnPropertyChanged(nameof(IsApplied));
+        OnPropertyChanged(nameof(IsNotApplied));
+        OnPropertyChanged(nameof(IsMixed));
     }
 }
 
@@ -74,6 +89,9 @@ public partial class DebloatPageViewModel : ObservableObject
 
     [ObservableProperty]
     private string summaryText = string.Empty;
+
+    [ObservableProperty]
+    private bool hasItems;
 
     public DebloatPageViewModel(IDebloatService service)
     {
@@ -91,11 +109,19 @@ public partial class DebloatPageViewModel : ObservableObject
 
     public IAsyncRelayCommand RestoreCommand { get; }
 
+    public bool ShowEmptyState => !IsBusy && !HasItems;
+
     partial void OnIsBusyChanged(bool value)
     {
         RefreshCommand.NotifyCanExecuteChanged();
         ApplyCommand.NotifyCanExecuteChanged();
         RestoreCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(ShowEmptyState));
+    }
+
+    partial void OnHasItemsChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowEmptyState));
     }
 
     private bool CanAct()
@@ -239,6 +265,7 @@ public partial class DebloatPageViewModel : ObservableObject
 
     private void UpdateSummary()
     {
+        HasItems = Items.Count > 0;
         SummaryText = $"{Items.Count} 个条目 · {Items.Count(item => item.State == DebloatItemState.Applied)} 个已启用";
     }
 

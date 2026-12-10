@@ -6,67 +6,148 @@
              x:Class="BAWindowsTools.App.Views.DiskView"
              x:DataType="vm:DiskPageViewModel">
     <ScrollViewer>
-        <StackPanel Margin="32,28" Spacing="18">
+        <StackPanel Margin="36,30,36,40" Spacing="20">
             <StackPanel Spacing="6">
-                <TextBlock Text="磁盘空间" FontSize="28" FontWeight="Bold" />
+                <TextBlock Text="INSIGHT · 空间洞察" Classes="eyebrow" />
+                <TextBlock Text="磁盘空间" Classes="page-title" />
                 <TextBlock Text="按目录聚合体积，用 Treemap 查看空间去向。点击方块或「进入」下钻，上一级返回。"
-                           FontSize="14"
-                           Opacity="0.75"
-                           TextWrapping="Wrap" />
+                           Classes="page-subtitle"
+                           MaxWidth="760"
+                           HorizontalAlignment="Left" />
             </StackPanel>
 
-            <StackPanel Orientation="Horizontal" Spacing="10">
-                <ComboBox ItemsSource="{Binding Volumes}"
-                          SelectedItem="{Binding SelectedVolume}"
-                          MinWidth="160">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate x:DataType="sdk:DiskVolumeInfo">
-                            <TextBlock Text="{Binding Name}" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-                <Button Content="扫描" Command="{Binding ScanCommand}" MinWidth="80" />
-                <Button Content="上一级" Command="{Binding UpCommand}" MinWidth="88" />
-                <TextBlock Text="{Binding SummaryText}"
-                           VerticalAlignment="Center"
-                           Opacity="0.75" />
-            </StackPanel>
+            <Border Classes="card">
+                <StackPanel Spacing="14">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="8"
+                                    VerticalAlignment="Center">
+                            <ComboBox ItemsSource="{Binding Volumes}"
+                                      SelectedItem="{Binding SelectedVolume}"
+                                      MinWidth="180">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="sdk:DiskVolumeInfo">
+                                        <TextBlock Text="{Binding Name}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <Button Content="扫描"
+                                    Classes="primary"
+                                    Command="{Binding ScanCommand}"
+                                    MinWidth="80" />
+                            <Button Content="上一级"
+                                    Classes="secondary"
+                                    Command="{Binding UpCommand}"
+                                    MinWidth="88" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Spacing="2">
+                            <TextBlock Text="{Binding SummaryText}"
+                                       Classes="metric"
+                                       HorizontalAlignment="Right" />
+                            <TextBlock Text="已扫描"
+                                       Classes="metric-label"
+                                       HorizontalAlignment="Right" />
+                        </StackPanel>
+                    </Grid>
 
-            <ProgressBar IsIndeterminate="True"
-                         IsVisible="{Binding IsBusy}"
-                         Height="4" />
+                    <ProgressBar IsIndeterminate="True"
+                                 IsVisible="{Binding IsBusy}" />
 
-            <TextBlock Text="{Binding CurrentPath}"
-                       FontSize="12"
-                       Opacity="0.65"
-                       TextTrimming="CharacterEllipsis" />
-            <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" Opacity="0.8" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Ellipse Width="6"
+                                 Height="6"
+                                 Fill="{DynamicResource AccentBrush}"
+                                 VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding StatusText}" Classes="status" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
 
-            <controls:TreemapControl Items="{Binding TreemapNodes}"
-                                     NodeSelected="OnTreemapNodeSelected"
-                                     Height="360" />
+            <Border Classes="card" IsVisible="{Binding ShowEmptyState}">
+                <StackPanel Spacing="10"
+                            HorizontalAlignment="Center"
+                            Margin="0,16">
+                    <Border Width="46"
+                            Height="46"
+                            CornerRadius="14"
+                            Background="{DynamicResource AccentSoftBrush}"
+                            HorizontalAlignment="Center">
+                        <TextBlock Text="▦"
+                                   FontSize="22"
+                                   Foreground="{DynamicResource AccentBrush}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Text="{Binding EmptyStateTitle}" Classes="empty-title" />
+                    <TextBlock Text="{Binding EmptyStateHint}"
+                               Classes="muted"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap"
+                               MaxWidth="400" />
+                    <Button Content="扫描当前磁盘"
+                            Classes="primary"
+                            Command="{Binding ScanCommand}"
+                            HorizontalAlignment="Center"
+                            Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
 
-            <ItemsControl ItemsSource="{Binding CurrentChildren}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:DiskNodeViewModel">
-                        <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,4">
-                            <TextBlock Text="{Binding Name}"
+            <Border Classes="card tight" IsVisible="{Binding HasChildren}">
+                <StackPanel Spacing="12">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="6,4,6,0">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <Border Classes="chip" Classes.accent="True">
+                                <TextBlock Text="TREEMAP" Classes="chip-text" Classes.accent="True" />
+                            </Border>
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding CurrentPath}"
+                                       Classes="path"
                                        TextTrimming="CharacterEllipsis"
                                        VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1"
-                                       Text="{Binding SizeText}"
-                                       Opacity="0.7"
-                                       Margin="12,0"
-                                       VerticalAlignment="Center" />
-                            <Button Grid.Column="2"
-                                    Content="进入"
-                                    Command="{Binding OpenCommand}"
-                                    IsVisible="{Binding IsDirectory}"
-                                    MinWidth="64" />
                         </Grid>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+                    </Grid>
+
+                    <Border CornerRadius="12"
+                            ClipToBounds="True"
+                            Background="{DynamicResource SurfaceAltBrush}"
+                            Height="380">
+                        <controls:TreemapControl Items="{Binding TreemapNodes}"
+                                                 NodeSelected="OnTreemapNodeSelected" />
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <StackPanel IsVisible="{Binding HasChildren}" Spacing="8">
+                <TextBlock Text="子项" Classes="section-title" Margin="2,0" />
+                <ItemsControl ItemsSource="{Binding CurrentChildren}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DiskNodeViewModel">
+                            <Border Classes="inner-row" Margin="0,0,0,6">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                                    <TextBlock Text="{Binding Name}"
+                                               TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding SizeText}"
+                                               Classes="muted"
+                                               Margin="12,0"
+                                               VerticalAlignment="Center" />
+                                    <Button Grid.Column="2"
+                                            Content="进入"
+                                            Classes="ghost"
+                                            Command="{Binding OpenCommand}"
+                                            IsVisible="{Binding IsDirectory}"
+                                            MinWidth="64" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

@@ -4,51 +4,79 @@
              x:Class="BAWindowsTools.App.Views.ModuleOverviewView"
              x:DataType="vm:ModuleOverviewViewModel">
     <ScrollViewer>
-        <StackPanel Margin="32,28" Spacing="18">
-            <TextBlock Text="{Binding Module.Name}" FontSize="28" FontWeight="Bold" />
-            <TextBlock Text="{Binding Module.Description}"
-                       FontSize="14"
-                       Opacity="0.75"
-                       TextWrapping="Wrap" />
+        <StackPanel Margin="36,30,36,40" Spacing="20">
+            <StackPanel Spacing="6">
+                <TextBlock Text="MODULE · 模块" Classes="eyebrow" />
+                <TextBlock Text="{Binding Module.Name}" Classes="page-title" />
+                <TextBlock Text="{Binding Module.Description}"
+                           Classes="page-subtitle"
+                           MaxWidth="720"
+                           HorizontalAlignment="Left" />
+            </StackPanel>
 
-            <Border Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
-                    BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}"
-                    BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="20">
-                <StackPanel Spacing="12">
-                    <TextBlock Text="模块状态" FontSize="16" FontWeight="SemiBold" />
+            <Border Classes="card">
+                <StackPanel Spacing="14">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Border Width="38"
+                                Height="38"
+                                CornerRadius="12"
+                                Background="{DynamicResource AccentSoftBrush}">
+                            <TextBlock Text="{Binding Module.Glyph}"
+                                       FontSize="16"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AccentTextBrush}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center" Spacing="1">
+                            <TextBlock Text="{Binding Module.Name}"
+                                       Classes="section-title" />
+                            <TextBlock Text="{Binding Module.Id}" Classes="subtle" />
+                        </StackPanel>
+                        <Border Classes="chip"
+                                Classes.applied="{Binding Module.IsLoaded}"
+                                Classes.protected="{Binding Module.IsProblem}"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Module.StateText}"
+                                       Classes="chip-text"
+                                       Classes.applied="{Binding Module.IsLoaded}"
+                                       Classes.protected="{Binding Module.IsProblem}" />
+                        </Border>
+                    </StackPanel>
+
+                    <Rectangle Height="1" Fill="{DynamicResource DividerBrush}" />
+
                     <Grid ColumnDefinitions="140,*"
-                          RowDefinitions="Auto,Auto,Auto,Auto"
-                          RowSpacing="8">
-                        <TextBlock Text="状态" Opacity="0.6" />
-                        <TextBlock Grid.Column="1" Text="{Binding Module.StateText}" />
+                          RowDefinitions="Auto,Auto,Auto"
+                          RowSpacing="10">
+                        <TextBlock Text="版本" Classes="muted" />
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding Module.VersionText}"
+                                   Classes="value" />
 
-                        <TextBlock Grid.Row="1" Text="版本" Opacity="0.6" />
-                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Module.VersionText}" />
+                        <TextBlock Grid.Row="1" Text="Store" Classes="muted" />
+                        <TextBlock Grid.Row="1"
+                                   Grid.Column="1"
+                                   Text="{Binding Module.StoreText}"
+                                   Classes="value" />
 
-                        <TextBlock Grid.Row="2" Text="Store" Opacity="0.6" />
-                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Module.StoreText}" />
-
-                        <TextBlock Grid.Row="3" Text="权限" Opacity="0.6" />
-                        <TextBlock Grid.Row="3"
+                        <TextBlock Grid.Row="2" Text="权限" Classes="muted" />
+                        <TextBlock Grid.Row="2"
                                    Grid.Column="1"
                                    Text="{Binding Module.PermissionsText}"
+                                   Classes="muted"
                                    TextWrapping="Wrap" />
                     </Grid>
                 </StackPanel>
             </Border>
 
-            <Border Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
-                    BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}"
-                    BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="20">
+            <Border Classes="card">
                 <StackPanel Spacing="8">
-                    <TextBlock Text="功能开发中" FontSize="16" FontWeight="SemiBold" />
-                    <TextBlock Text="M1 先打通 SDK 契约、模块加载、变更中心、隔离区与 Helper IPC；该模块页面在后续里程碑接入。"
-                               TextWrapping="Wrap"
-                               Opacity="0.75" />
+                    <TextBlock Text="模块页面" Classes="section-title" />
+                    <TextBlock Text="该模块尚未提供独立页面，后续会在模块化扩展中接入。"
+                               Classes="muted"
+                               TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
         </StackPanel>
