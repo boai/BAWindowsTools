@@ -21,6 +21,13 @@ public sealed class DiskUsageService : IDiskUsageService
     public ValueTask<IReadOnlyList<DiskVolumeInfo>> GetVolumesAsync(
         CancellationToken cancellationToken = default)
     {
+        // 读取卷信息可能访问网络盘，放到线程池执行，避免阻塞 UI 线程。
+        return new ValueTask<IReadOnlyList<DiskVolumeInfo>>(
+            Task.Run(() => GetVolumes(cancellationToken), cancellationToken));
+    }
+
+    private IReadOnlyList<DiskVolumeInfo> GetVolumes(CancellationToken cancellationToken)
+    {
         var volumes = new List<DiskVolumeInfo>();
 
         foreach (var drive in DriveInfo.GetDrives())
@@ -48,8 +55,7 @@ public sealed class DiskUsageService : IDiskUsageService
             }
         }
 
-        return ValueTask.FromResult<IReadOnlyList<DiskVolumeInfo>>(
-            volumes.OrderBy(volume => volume.Name, StringComparer.OrdinalIgnoreCase).ToArray());
+        return volumes.OrderBy(volume => volume.Name, StringComparer.OrdinalIgnoreCase).ToArray();
     }
 
     public ValueTask<DiskScanResult> ScanAsync(
@@ -59,6 +65,16 @@ public sealed class DiskUsageService : IDiskUsageService
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(rootPath);
 
+        // 目录扫描可能遍历数十万文件，必须放到线程池执行，避免冻结 UI。
+        return new ValueTask<DiskScanResult>(
+            Task.Run(() => ScanCore(rootPath, progress, cancellationToken), cancellationToken));
+    }
+
+    private DiskScanResult ScanCore(
+        string rootPath,
+        IProgress<DiskScanProgress>? progress,
+        CancellationToken cancellationToken)
+    {
         var rootFull = Path.GetFullPath(rootPath);
         if (!Directory.Exists(rootFull))
         {
@@ -142,11 +158,11 @@ public sealed class DiskUsageService : IDiskUsageService
                 .ToArray()
         };
 
-        return ValueTask.FromResult(new DiskScanResult(
+        return new DiskScanResult(
             root,
             filesScanned,
             directoriesScanned,
-            stopwatch.Elapsed));
+            stopwatch.Elapsed);
     }
 
     private long MeasureDirectory(

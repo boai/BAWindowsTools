@@ -64,6 +64,32 @@ public sealed class FileDedupServiceTests
     }
 
     [Fact]
+    public async Task Files_larger_than_max_hash_size_are_skipped()
+    {
+        var root = CreateTempDirectory();
+        try
+        {
+            WriteFile(root, "Videos/movie-a.mp4", "same-binary-content");
+            WriteFile(root, "Videos/movie-b.mp4", "same-binary-content");
+
+            var service = CreateService(root);
+            var result = await service.ScanAsync(new FileScanOptions
+            {
+                Roots = [root],
+                IncludeSimilarImages = false,
+                MaxHashFileSizeBytes = 4
+            });
+
+            Assert.Empty(result.Groups);
+            Assert.Equal(2, result.FilesScanned);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task Merge_keeps_recommended_file_and_undo_restores_others()
     {
         var root = CreateTempDirectory();

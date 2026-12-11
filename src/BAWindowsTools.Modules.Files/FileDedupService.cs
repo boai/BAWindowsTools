@@ -14,6 +14,8 @@ public sealed class FileDedupService : IFileDedupService
     public const string ModuleId = "com.bawindowstools.files";
     public const string MergeUndoKind = "files.merge";
 
+    private const int MaxScanParallelism = 2;
+
     private static readonly JsonSerializerOptions JsonOptions = new();
     private static readonly string[] ImageExtensions = [".jpg", ".jpeg", ".png", ".bmp", ".gif"];
     private static readonly StringComparer PathComparer = OperatingSystem.IsWindows()
@@ -42,23 +44,49 @@ public sealed class FileDedupService : IFileDedupService
 
     public IModuleLogger Logger { get; }
 
-    public async ValueTask<FileScanResult> ScanAsync(
+    public ValueTask<FileScanResult> ScanAsync(
         FileScanOptions options,
         IProgress<FileScanProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(options);
 
+        // 扫描需要遍历目录并计算哈希，放到线程池执行，避免占用 UI 线程。
+        return new ValueTask<FileScanResult>(
+            Task.Run(() => ScanCoreAsync(options, progress, cancellationToken), cancellationToken));
+    }
+
+    private async Task<FileScanResult> ScanCoreAsync(
+        FileScanOptions options,
+        IProgress<FileScanProgress>? progress,
+        CancellationToken cancellationToken)
+    {
         var roots = ResolveRoots(options.Roots);
         var candidates = EnumerateCandidates(roots, options.MinFileSizeBytes, progress, cancellationToken);
-        var sizeCandidates = candidates
+
+        var maxHashSize = options.MaxHashFileSizeBytes > 0
+            ? options.MaxHashFileSizeBytes
+            : long.MaxValue;
+        var hashableCandidates = candidates
+            .Where(candidate => candidate.SizeBytes <= maxHashSize)
+            .ToList();
+
+        var skippedLargeFiles = candidates.Count - hashableCandidates.Count;
+        if (skippedLargeFiles > 0)
+        {
+            Logger.Info(
+                $"Skipped {skippedLargeFiles} file(s) larger than {maxHashSize} bytes during dedup scan.");
+        }
+
+        var sizeCandidates = hashableCandidates
             .GroupBy(candidate => candidate.SizeBytes)
             .Where(group => group.Count() > 1)
             .SelectMany(group => group)
             .ToArray();
 
         var hashes = new ConcurrentBag<(FileCandidate Candidate, string Hash)>();
-        var parallelism = Math.Max(2, Environment.ProcessorCount - 1);
+        // 扫描属于后台任务：限制并发，避免抢占前台应用的资源。
+        var parallelism = Math.Clamp(Environment.ProcessorCount / 2, 1, MaxScanParallelism);
 
         await Parallel.ForEachAsync(
             sizeCandidates,
@@ -96,7 +124,7 @@ public sealed class FileDedupService : IFileDedupService
         var similarGroups = new List<FileDuplicateGroup>();
         if (options.IncludeSimilarImages)
         {
-            var imageCandidates = candidates
+            var imageCandidates = hashableCandidates
                 .Where(candidate => IsImage(candidate.Path) && !exactPaths.Contains(candidate.Path))
                 .ToArray();
 
@@ -152,13 +180,23 @@ public sealed class FileDedupService : IFileDedupService
         return result;
     }
 
-    public async ValueTask<FileMergeResult> MergeAsync(
+    public ValueTask<FileMergeResult> MergeAsync(
         IReadOnlyList<FileDuplicateGroup> groups,
         IReadOnlyDictionary<Guid, string>? keepers = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(groups);
 
+        // 合并涉及大量文件移动，放到线程池执行，避免阻塞 UI。
+        return new ValueTask<FileMergeResult>(
+            Task.Run(() => MergeCoreAsync(groups, keepers, cancellationToken), cancellationToken));
+    }
+
+    private async Task<FileMergeResult> MergeCoreAsync(
+        IReadOnlyList<FileDuplicateGroup> groups,
+        IReadOnlyDictionary<Guid, string>? keepers,
+        CancellationToken cancellationToken)
+    {
         var mergedGroups = 0;
         var quarantinedFiles = 0;
         var quarantinedBytes = 0L;

@@ -55,8 +55,16 @@ public sealed class DebloatService : IDebloatService
         return items.Where(IsApplicable).ToArray();
     }
 
-    public async ValueTask<IReadOnlyList<DebloatItemStateResult>> GetStatesAsync(
+    public ValueTask<IReadOnlyList<DebloatItemStateResult>> GetStatesAsync(
         CancellationToken cancellationToken = default)
+    {
+        // 逐项读取注册表状态，放到线程池执行，避免阻塞 UI 线程。
+        return new ValueTask<IReadOnlyList<DebloatItemStateResult>>(
+            Task.Run(() => GetStatesCoreAsync(cancellationToken), cancellationToken));
+    }
+
+    private async Task<IReadOnlyList<DebloatItemStateResult>> GetStatesCoreAsync(
+        CancellationToken cancellationToken)
     {
         var items = await GetItemsAsync(cancellationToken).ConfigureAwait(false);
         var results = new List<DebloatItemStateResult>(items.Count);
@@ -82,12 +90,21 @@ public sealed class DebloatService : IDebloatService
         return results;
     }
 
-    public async ValueTask<DebloatResult> ApplyAsync(
+    public ValueTask<DebloatResult> ApplyAsync(
         IReadOnlyList<DebloatItem> items,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(items);
 
+        // 注册表写入与校验放到线程池执行，避免阻塞 UI。
+        return new ValueTask<DebloatResult>(
+            Task.Run(() => ApplyCoreAsync(items, cancellationToken), cancellationToken));
+    }
+
+    private async Task<DebloatResult> ApplyCoreAsync(
+        IReadOnlyList<DebloatItem> items,
+        CancellationToken cancellationToken)
+    {
         var applied = 0;
         var failed = 0;
         var changeRecordIds = new List<Guid>();
@@ -144,12 +161,21 @@ public sealed class DebloatService : IDebloatService
         return new DebloatResult(applied, failed, changeRecordIds);
     }
 
-    public async ValueTask<DebloatResult> RestoreAsync(
+    public ValueTask<DebloatResult> RestoreAsync(
         IReadOnlyList<DebloatItem> items,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(items);
 
+        // 注册表还原放到线程池执行，避免阻塞 UI。
+        return new ValueTask<DebloatResult>(
+            Task.Run(() => RestoreCoreAsync(items, cancellationToken), cancellationToken));
+    }
+
+    private async Task<DebloatResult> RestoreCoreAsync(
+        IReadOnlyList<DebloatItem> items,
+        CancellationToken cancellationToken)
+    {
         var applied = 0;
         var failed = 0;
         var changeRecordIds = new List<Guid>();

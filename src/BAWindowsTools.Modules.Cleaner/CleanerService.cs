@@ -42,9 +42,18 @@ public sealed class CleanerService : ICleanerService
 
     public IModuleLogger Logger { get; }
 
-    public async ValueTask<CleanupScanResult> ScanAsync(
+    public ValueTask<CleanupScanResult> ScanAsync(
         IProgress<CleanupProgress>? progress = null,
         CancellationToken cancellationToken = default)
+    {
+        // 扫描会遍历大量目录，放到线程池执行，避免占用 UI 线程。
+        return new ValueTask<CleanupScanResult>(
+            Task.Run(() => ScanCoreAsync(progress, cancellationToken), cancellationToken));
+    }
+
+    private async Task<CleanupScanResult> ScanCoreAsync(
+        IProgress<CleanupProgress>? progress,
+        CancellationToken cancellationToken)
     {
         var rules = await GetApplicableRulesAsync(cancellationToken).ConfigureAwait(false);
         var results = new List<CleanupRuleScanResult>();
@@ -82,13 +91,23 @@ public sealed class CleanerService : ICleanerService
         return new CleanupScanResult(results, totalFiles, totalBytes);
     }
 
-    public async ValueTask<CleanupExecutionResult> ExecuteAsync(
+    public ValueTask<CleanupExecutionResult> ExecuteAsync(
         IReadOnlyList<CleanupRule> rules,
         IProgress<CleanupProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(rules);
 
+        // 隔离文件涉及大量磁盘操作，放到线程池执行，避免阻塞 UI。
+        return new ValueTask<CleanupExecutionResult>(
+            Task.Run(() => ExecuteCoreAsync(rules, progress, cancellationToken), cancellationToken));
+    }
+
+    private async Task<CleanupExecutionResult> ExecuteCoreAsync(
+        IReadOnlyList<CleanupRule> rules,
+        IProgress<CleanupProgress>? progress,
+        CancellationToken cancellationToken)
+    {
         var applicableRules = rules.Where(IsApplicable).ToArray();
         var allQuarantineIds = new List<Guid>();
         var changeRecordIds = new List<Guid>();
