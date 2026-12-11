@@ -343,11 +343,18 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
     private readonly IFolderPicker? _folderPicker;
 
     private CancellationTokenSource? _previewCancellation;
+    private CancellationTokenSource? _scanCancellation;
     private string? _customScanRootPath;
     private bool _suppressDriveSelection;
 
     [ObservableProperty]
     private bool isBusy;
+
+    [ObservableProperty]
+    private bool isScanning;
+
+    [ObservableProperty]
+    private string busyTitle = "正在处理…";
 
     [ObservableProperty]
     private string statusText = "点击扫描，查找重复文件与相似图片。";
@@ -399,6 +406,9 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
             SelectFolderAsync,
             () => !IsBusy && _folderPicker is not null);
         ResetScanRootCommand = new RelayCommand(ResetScanRoot, () => IsUsingCustomRoot);
+        CancelScanCommand = new RelayCommand(
+            () => _scanCancellation?.Cancel(),
+            () => IsScanning);
         ShowAllCommand = new RelayCommand(() => SelectedCategoryTab = CategoryTabs[0]);
         ClosePreviewCommand = new RelayCommand(() => PreviewEntry = null);
 
@@ -421,6 +431,8 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
     public IAsyncRelayCommand SelectFolderCommand { get; }
 
     public IRelayCommand ResetScanRootCommand { get; }
+
+    public IRelayCommand CancelScanCommand { get; }
 
     public IRelayCommand ShowAllCommand { get; }
 
@@ -445,6 +457,11 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
         SelectFolderCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(ShowEmptyState));
         OnPropertyChanged(nameof(ShowFilteredEmptyState));
+    }
+
+    partial void OnIsScanningChanged(bool value)
+    {
+        CancelScanCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnHasGroupsChanged(bool value)
@@ -487,22 +504,31 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
         }
 
         IsBusy = true;
-        StatusText = "正在扫描文件…";
+        IsScanning = true;
+        BusyTitle = "正在扫描文件…";
+        StatusText = $"正在扫描 {ScanRootText}…";
         _previewCancellation?.Cancel();
         _previewCancellation = new CancellationTokenSource();
+        _scanCancellation?.Cancel();
+        _scanCancellation = new CancellationTokenSource();
+        var scanToken = _scanCancellation.Token;
         ClearGroups();
         HasGroups = false;
 
         try
         {
             var progress = new Progress<FileScanProgress>(update => StatusText = update.Message);
-            var result = await _service.ScanAsync(
-                new FileScanOptions
-                {
-                    Roots = GetScanRoots(),
-                    IncludeSimilarImages = true
-                },
-                progress);
+            var options = new FileScanOptions
+            {
+                Roots = GetScanRoots(),
+                IncludeSimilarImages = true
+            };
+
+            var result = await Task.Run(
+                async () => await _service
+                    .ScanAsync(options, progress, scanToken)
+                    .ConfigureAwait(false),
+                scanToken);
 
             foreach (var group in result.Groups
                 .Select(group => new FileDuplicateGroupViewModel(group, MergeGroupAsync, OpenPreviewAsync))
@@ -522,13 +548,20 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
 
             _ = LoadPreviewsAsync(_previewCancellation.Token);
         }
+        catch (OperationCanceledException) when (scanToken.IsCancellationRequested)
+        {
+            StatusText = "已取消扫描。";
+        }
         catch (Exception exception)
         {
             StatusText = $"扫描失败：{exception.Message}";
         }
         finally
         {
+            IsScanning = false;
             IsBusy = false;
+            _scanCancellation?.Dispose();
+            _scanCancellation = null;
             MergeAllCommand.NotifyCanExecuteChanged();
         }
     }
@@ -542,6 +575,7 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
         }
 
         IsBusy = true;
+        BusyTitle = "正在合并…";
         StatusText = "正在合并…";
         PreviewEntry = null;
 
@@ -583,6 +617,7 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
         }
 
         IsBusy = true;
+        BusyTitle = "正在合并…";
         StatusText = "正在合并…";
         PreviewEntry = null;
 

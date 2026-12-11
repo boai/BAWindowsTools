@@ -266,6 +266,26 @@ public sealed class FilesPageViewModelTests
     }
 
     [Fact]
+    public async Task Scan_shows_busy_state_and_supports_cancellation()
+    {
+        var viewModel = new FilesPageViewModel(new SlowScanService());
+
+        var execution = viewModel.ScanCommand.ExecuteAsync(null);
+
+        Assert.True(viewModel.IsBusy);
+        Assert.True(viewModel.IsScanning);
+        Assert.True(viewModel.CancelScanCommand.CanExecute(null));
+
+        viewModel.CancelScanCommand.Execute(null);
+        await execution;
+
+        Assert.False(viewModel.IsBusy);
+        Assert.False(viewModel.IsScanning);
+        Assert.False(viewModel.CancelScanCommand.CanExecute(null));
+        Assert.Equal("已取消扫描。", viewModel.StatusText);
+    }
+
+    [Fact]
     public async Task Preview_load_is_single_flight()
     {
         var entry = new DuplicateFileEntry { Path = @"C:\Test\single.txt" };
@@ -318,6 +338,26 @@ public sealed class FilesPageViewModelTests
             Kind = FileDuplicateKind.Exact,
             Files = files
         };
+    }
+
+    private sealed class SlowScanService : IFileDedupService
+    {
+        public async ValueTask<FileScanResult> ScanAsync(
+            FileScanOptions options,
+            IProgress<FileScanProgress>? progress = null,
+            CancellationToken cancellationToken = default)
+        {
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            return new FileScanResult([], 0, 0, 0, 0);
+        }
+
+        public ValueTask<FileMergeResult> MergeAsync(
+            IReadOnlyList<FileDuplicateGroup> groups,
+            IReadOnlyDictionary<Guid, string>? keepers = null,
+            CancellationToken cancellationToken = default)
+        {
+            return ValueTask.FromResult(new FileMergeResult(0, 0, 0, 0, []));
+        }
     }
 
     private sealed class FakeFolderPicker : IFolderPicker

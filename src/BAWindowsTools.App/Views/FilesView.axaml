@@ -383,6 +383,46 @@
             </StackPanel>
         </ScrollViewer>
 
+        <Border Background="#99000000" IsVisible="{Binding IsBusy}">
+            <Border Classes="card"
+                    Width="440"
+                    Padding="20"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    BoxShadow="0 24 60 0 #40000000">
+                <StackPanel Spacing="14">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Border Width="44"
+                                Height="44"
+                                CornerRadius="14"
+                                Background="{DynamicResource AccentSoftBrush}">
+                            <TextBlock Text="◌"
+                                       FontSize="22"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center" Spacing="3">
+                            <TextBlock Text="{Binding BusyTitle}" Classes="section-title" />
+                            <TextBlock Text="{Binding StatusText}"
+                                       Classes="muted"
+                                       TextWrapping="Wrap"
+                                       MaxWidth="330" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <ProgressBar IsIndeterminate="True" />
+
+                    <Button Content="取消扫描"
+                            Classes="secondary"
+                            Command="{Binding CancelScanCommand}"
+                            IsVisible="{Binding IsScanning}"
+                            HorizontalAlignment="Right"
+                            MinWidth="96" />
+                </StackPanel>
+            </Border>
+        </Border>
+
         <Border Classes="thumb-overlay" IsVisible="{Binding IsPreviewOpen}">
             <Border Classes="card"
                     MaxWidth="900"
