@@ -336,10 +336,15 @@ public sealed partial class FileCategoryTabViewModel : ObservableObject
 
 public partial class FilesPageViewModel : ObservableObject, IDisposable
 {
+    private const string DefaultScanRootText = "默认位置（文档 / 图片 / 下载 / 音乐 / 视频）";
+
     private readonly IFileDedupService _service;
     private readonly IPreviewService? _previewService;
+    private readonly IFolderPicker? _folderPicker;
 
     private CancellationTokenSource? _previewCancellation;
+    private string? _customScanRootPath;
+    private bool _suppressDriveSelection;
 
     [ObservableProperty]
     private bool isBusy;
@@ -359,10 +364,23 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private FileCategoryTabViewModel? selectedCategoryTab;
 
-    public FilesPageViewModel(IFileDedupService service, IPreviewService? previewService = null)
+    [ObservableProperty]
+    private string scanRootText = DefaultScanRootText;
+
+    [ObservableProperty]
+    private bool isUsingCustomRoot;
+
+    [ObservableProperty]
+    private ScanDriveViewModel? selectedDrive;
+
+    public FilesPageViewModel(
+        IFileDedupService service,
+        IPreviewService? previewService = null,
+        IFolderPicker? folderPicker = null)
     {
         _service = service ?? throw new ArgumentNullException(nameof(service));
         _previewService = previewService;
+        _folderPicker = folderPicker;
 
         CategoryTabs =
         [
@@ -377,9 +395,14 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
         MergeAllCommand = new AsyncRelayCommand(
             MergeAllAsync,
             () => !IsBusy && FilteredGroups.Count > 0);
+        SelectFolderCommand = new AsyncRelayCommand(
+            SelectFolderAsync,
+            () => !IsBusy && _folderPicker is not null);
+        ResetScanRootCommand = new RelayCommand(ResetScanRoot, () => IsUsingCustomRoot);
         ShowAllCommand = new RelayCommand(() => SelectedCategoryTab = CategoryTabs[0]);
         ClosePreviewCommand = new RelayCommand(() => PreviewEntry = null);
 
+        LoadDrives();
         SelectedCategoryTab = CategoryTabs[0];
     }
 
@@ -387,15 +410,23 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
 
     public ObservableCollection<FileDuplicateGroupViewModel> FilteredGroups { get; } = [];
 
+    public ObservableCollection<ScanDriveViewModel> Drives { get; } = [];
+
     public IReadOnlyList<FileCategoryTabViewModel> CategoryTabs { get; }
 
     public IAsyncRelayCommand ScanCommand { get; }
 
     public IAsyncRelayCommand MergeAllCommand { get; }
 
+    public IAsyncRelayCommand SelectFolderCommand { get; }
+
+    public IRelayCommand ResetScanRootCommand { get; }
+
     public IRelayCommand ShowAllCommand { get; }
 
     public IRelayCommand ClosePreviewCommand { get; }
+
+    public bool ShowDrivePicker => OperatingSystem.IsWindows();
 
     public bool ShowEmptyState => !IsBusy && !HasGroups;
 
@@ -411,6 +442,7 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
     {
         ScanCommand.NotifyCanExecuteChanged();
         MergeAllCommand.NotifyCanExecuteChanged();
+        SelectFolderCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(ShowEmptyState));
         OnPropertyChanged(nameof(ShowFilteredEmptyState));
     }
@@ -419,6 +451,21 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
     {
         OnPropertyChanged(nameof(ShowEmptyState));
         OnPropertyChanged(nameof(ShowFilteredEmptyState));
+    }
+
+    partial void OnIsUsingCustomRootChanged(bool value)
+    {
+        ResetScanRootCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnSelectedDriveChanged(ScanDriveViewModel? value)
+    {
+        if (_suppressDriveSelection || value is null)
+        {
+            return;
+        }
+
+        SetCustomRoot(value.RootPath, fromDrive: true);
     }
 
     partial void OnSelectedCategoryTabChanged(FileCategoryTabViewModel? value)
@@ -452,7 +499,7 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
             var result = await _service.ScanAsync(
                 new FileScanOptions
                 {
-                    Roots = UserFileRoots.GetDefault(),
+                    Roots = GetScanRoots(),
                     IncludeSimilarImages = true
                 },
                 progress);
@@ -603,6 +650,106 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
     private static string BuildMergeStatus(FileMergeResult result)
     {
         return $"已合并 {result.MergedGroups} 组，隔离 {result.QuarantinedFiles} 个文件 · {ByteFormatter.Format(result.QuarantinedBytes)}";
+    }
+
+    private IReadOnlyList<string> GetScanRoots()
+    {
+        return _customScanRootPath is null
+            ? UserFileRoots.GetDefault()
+            : [_customScanRootPath];
+    }
+
+    private async Task SelectFolderAsync()
+    {
+        if (_folderPicker is null || IsBusy)
+        {
+            return;
+        }
+
+        try
+        {
+            var path = await _folderPicker.PickFolderAsync();
+            if (!string.IsNullOrWhiteSpace(path))
+            {
+                SetCustomRoot(path, fromDrive: false);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // 用户取消选择。
+        }
+        catch (Exception exception)
+        {
+            StatusText = $"选择文件夹失败：{exception.Message}";
+        }
+    }
+
+    private void SetCustomRoot(string path, bool fromDrive)
+    {
+        _customScanRootPath = path;
+        ScanRootText = path;
+        IsUsingCustomRoot = true;
+
+        if (!fromDrive)
+        {
+            _suppressDriveSelection = true;
+            SelectedDrive = null;
+            _suppressDriveSelection = false;
+        }
+
+        StatusText = fromDrive
+            ? $"扫描范围：{path}（整盘扫描可能耗时较长）"
+            : $"扫描范围：{path}";
+    }
+
+    private void ResetScanRoot()
+    {
+        _customScanRootPath = null;
+        ScanRootText = DefaultScanRootText;
+        IsUsingCustomRoot = false;
+
+        _suppressDriveSelection = true;
+        SelectedDrive = null;
+        _suppressDriveSelection = false;
+
+        StatusText = "已恢复默认扫描位置。";
+    }
+
+    private void LoadDrives()
+    {
+        if (!ShowDrivePicker)
+        {
+            return;
+        }
+
+        try
+        {
+            foreach (var drive in DriveInfo.GetDrives())
+            {
+                try
+                {
+                    if (!drive.IsReady ||
+                        drive.DriveType is not (DriveType.Fixed or DriveType.Removable))
+                    {
+                        continue;
+                    }
+
+                    var name = drive.Name.TrimEnd(
+                        Path.DirectorySeparatorChar,
+                        Path.AltDirectorySeparatorChar);
+                    var display = $"{name}  ·  {drive.DriveFormat}  ·  剩余 {ByteFormatter.Format(drive.AvailableFreeSpace)}";
+                    Drives.Add(new ScanDriveViewModel(name, drive.RootDirectory.FullName, display));
+                }
+                catch (Exception)
+                {
+                    // 单个磁盘读取失败不影响其他磁盘。
+                }
+            }
+        }
+        catch (Exception)
+        {
+            // 无法枚举磁盘时仅保留文件夹选择。
+        }
     }
 
     private async Task OpenPreviewAsync(DuplicateFileEntryViewModel entry)

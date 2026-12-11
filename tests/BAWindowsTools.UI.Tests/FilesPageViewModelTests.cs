@@ -1,5 +1,6 @@
 using BAWindowsTools.App.Services;
 using BAWindowsTools.App.ViewModels;
+using BAWindowsTools.Modules.Files;
 using BAWindowsTools.Sdk;
 
 namespace BAWindowsTools.UI.Tests;
@@ -213,6 +214,58 @@ public sealed class FilesPageViewModelTests
     }
 
     [Fact]
+    public async Task Select_folder_sets_scan_scope_and_scan_uses_it()
+    {
+        var scanRoot = Path.Combine(Path.GetTempPath(), "bawt-scan-scope");
+        var fake = new FakeFileDedupService();
+        var picker = new FakeFolderPicker { NextFolder = scanRoot };
+        var viewModel = new FilesPageViewModel(fake, previewService: null, folderPicker: picker);
+
+        await viewModel.SelectFolderCommand.ExecuteAsync(null);
+
+        Assert.True(viewModel.IsUsingCustomRoot);
+        Assert.Equal(scanRoot, viewModel.ScanRootText);
+        Assert.True(viewModel.ResetScanRootCommand.CanExecute(null));
+
+        await viewModel.ScanCommand.ExecuteAsync(null);
+
+        var options = Assert.IsType<FileScanOptions>(fake.LastScanOptions);
+        Assert.Equal([scanRoot], options.Roots);
+    }
+
+    [Fact]
+    public async Task Reset_scan_scope_restores_default_roots()
+    {
+        var fake = new FakeFileDedupService();
+        var picker = new FakeFolderPicker { NextFolder = Path.Combine(Path.GetTempPath(), "custom") };
+        var viewModel = new FilesPageViewModel(fake, previewService: null, folderPicker: picker);
+        await viewModel.SelectFolderCommand.ExecuteAsync(null);
+
+        viewModel.ResetScanRootCommand.Execute(null);
+
+        Assert.False(viewModel.IsUsingCustomRoot);
+        Assert.StartsWith("默认位置", viewModel.ScanRootText, StringComparison.Ordinal);
+
+        await viewModel.ScanCommand.ExecuteAsync(null);
+
+        var options = Assert.IsType<FileScanOptions>(fake.LastScanOptions);
+        Assert.Equal(UserFileRoots.GetDefault(), options.Roots);
+    }
+
+    [Fact]
+    public async Task Folder_picker_cancel_keeps_default_scope()
+    {
+        var fake = new FakeFileDedupService();
+        var picker = new FakeFolderPicker { NextFolder = null };
+        var viewModel = new FilesPageViewModel(fake, previewService: null, folderPicker: picker);
+
+        await viewModel.SelectFolderCommand.ExecuteAsync(null);
+
+        Assert.False(viewModel.IsUsingCustomRoot);
+        Assert.False(viewModel.ResetScanRootCommand.CanExecute(null));
+    }
+
+    [Fact]
     public async Task Preview_load_is_single_flight()
     {
         var entry = new DuplicateFileEntry { Path = @"C:\Test\single.txt" };
@@ -267,6 +320,16 @@ public sealed class FilesPageViewModelTests
         };
     }
 
+    private sealed class FakeFolderPicker : IFolderPicker
+    {
+        public string? NextFolder { get; set; }
+
+        public Task<string?> PickFolderAsync(CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(NextFolder);
+        }
+    }
+
     private sealed class GatedPreviewService : IPreviewService
     {
         private readonly TaskCompletionSource<FilePreview> _gate =
@@ -310,6 +373,8 @@ public sealed class FilesPageViewModelTests
     {
         public FileScanResult ScanResult { get; set; } = new([], 0, 0, 0, 0);
 
+        public FileScanOptions? LastScanOptions { get; private set; }
+
         public List<FileDuplicateGroup> MergedGroups { get; } = [];
 
         public IReadOnlyDictionary<Guid, string>? LastKeepers { get; private set; }
@@ -318,7 +383,10 @@ public sealed class FilesPageViewModelTests
             FileScanOptions options,
             IProgress<FileScanProgress>? progress = null,
             CancellationToken cancellationToken = default)
-            => ValueTask.FromResult(ScanResult);
+        {
+            LastScanOptions = options;
+            return ValueTask.FromResult(ScanResult);
+        }
 
         public ValueTask<FileMergeResult> MergeAsync(
             IReadOnlyList<FileDuplicateGroup> groups,

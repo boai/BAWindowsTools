@@ -17,6 +17,46 @@
 
                 <Border Classes="card">
                     <StackPanel Spacing="14">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                            <TextBlock Text="扫描范围"
+                                       Classes="muted"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding ScanRootText}"
+                                       Classes="path"
+                                       TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center"
+                                       ToolTip.Tip="{Binding ScanRootText}" />
+                            <StackPanel Grid.Column="2"
+                                        Orientation="Horizontal"
+                                        Spacing="6"
+                                        VerticalAlignment="Center">
+                                <ComboBox IsVisible="{Binding ShowDrivePicker}"
+                                          ItemsSource="{Binding Drives}"
+                                          SelectedItem="{Binding SelectedDrive}"
+                                          PlaceholderText="选择磁盘"
+                                          MinWidth="190"
+                                          ToolTip.Tip="扫描整个磁盘；也可以选择文件夹">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:ScanDriveViewModel">
+                                            <TextBlock Text="{Binding DisplayText}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <Button Content="选择文件夹…"
+                                        Classes="secondary"
+                                        Command="{Binding SelectFolderCommand}"
+                                        MinWidth="112" />
+                                <Button Content="默认位置"
+                                        Classes="ghost"
+                                        Command="{Binding ResetScanRootCommand}"
+                                        IsVisible="{Binding IsUsingCustomRoot}"
+                                        MinWidth="88" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Rectangle Height="1" Fill="{DynamicResource DividerBrush}" />
+
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                             <StackPanel Orientation="Horizontal"
                                         Spacing="8"

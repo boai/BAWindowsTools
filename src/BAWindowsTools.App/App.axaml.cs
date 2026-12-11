@@ -120,7 +120,7 @@ public partial class App : Application
                 journal,
                 platform,
                 loggerFactory.Create(FileDedupService.ModuleId));
-            var filesPage = new FilesPageViewModel(fileService, new PreviewService());
+            var filesPage = new FilesPageViewModel(fileService, new PreviewService(), new AvaloniaFolderPicker());
 
             var diskService = new DiskUsageService(
                 platform,
