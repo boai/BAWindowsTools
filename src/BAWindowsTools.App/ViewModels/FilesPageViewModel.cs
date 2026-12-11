@@ -357,6 +357,9 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
     private string busyTitle = "正在处理…";
 
     [ObservableProperty]
+    private int scannedFileCount;
+
+    [ObservableProperty]
     private string statusText = "点击扫描，查找重复文件与相似图片。";
 
     [ObservableProperty]
@@ -440,6 +443,8 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
 
     public bool ShowDrivePicker => OperatingSystem.IsWindows();
 
+    public bool ShowIdleStatus => !IsBusy;
+
     public bool ShowEmptyState => !IsBusy && !HasGroups;
 
     public bool ShowFilteredEmptyState => !IsBusy && HasGroups && FilteredGroups.Count == 0;
@@ -450,6 +455,8 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
         ? "一键合并全部"
         : "合并本类全部";
 
+    public string ScannedFilesText => $"已扫描 {ScannedFileCount:N0} 个文件";
+
     partial void OnIsBusyChanged(bool value)
     {
         ScanCommand.NotifyCanExecuteChanged();
@@ -457,11 +464,17 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
         SelectFolderCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(ShowEmptyState));
         OnPropertyChanged(nameof(ShowFilteredEmptyState));
+        OnPropertyChanged(nameof(ShowIdleStatus));
     }
 
     partial void OnIsScanningChanged(bool value)
     {
         CancelScanCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnScannedFileCountChanged(int value)
+    {
+        OnPropertyChanged(nameof(ScannedFilesText));
     }
 
     partial void OnHasGroupsChanged(bool value)
@@ -506,6 +519,7 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
         IsBusy = true;
         IsScanning = true;
         BusyTitle = "正在扫描文件…";
+        ScannedFileCount = 0;
         StatusText = $"正在扫描 {ScanRootText}…";
         _previewCancellation?.Cancel();
         _previewCancellation = new CancellationTokenSource();
@@ -517,7 +531,11 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
 
         try
         {
-            var progress = new Progress<FileScanProgress>(update => StatusText = update.Message);
+            var progress = new Progress<FileScanProgress>(update =>
+            {
+                StatusText = update.Message;
+                ScannedFileCount = update.FilesScanned;
+            });
             var options = new FileScanOptions
             {
                 Roots = GetScanRoots(),
