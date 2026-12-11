@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 
 using Avalonia.Media;
 
+using BAWindowsTools.App.Icons;
 using BAWindowsTools.App.Services;
 using BAWindowsTools.Modules.Files;
 using BAWindowsTools.Sdk;
@@ -38,7 +39,6 @@ public sealed partial class DuplicateFileEntryViewModel : ObservableObject, IDis
 
         Category = FileCategoryClassifier.Classify(entry.Path, FileDuplicateKind.Exact);
         CategoryText = FileCategoryClassifier.GetName(Category);
-        CategoryGlyph = FileCategoryClassifier.GetGlyph(Category);
         PreviewKindText = CategoryText;
     }
 
@@ -54,7 +54,7 @@ public sealed partial class DuplicateFileEntryViewModel : ObservableObject, IDis
 
     public string CategoryText { get; }
 
-    public string CategoryGlyph { get; }
+    public AppIcon CategoryIcon => FileCategoryClassifier.GetIcon(Category);
 
     public string ScoreText => $"评分 {Entry.Score:0.#}";
 
@@ -256,7 +256,7 @@ public sealed class FileDuplicateGroupViewModel : ObservableObject, IDisposable
 
     public string CategoryText => FileCategoryClassifier.GetName(Category);
 
-    public string CategoryGlyph => FileCategoryClassifier.GetGlyph(Category);
+    public AppIcon CategoryIcon => FileCategoryClassifier.GetIcon(Category);
 
     public string KindText => Group.Kind == FileDuplicateKind.Exact ? "完全重复" : "相似图片";
 
@@ -310,18 +310,17 @@ public sealed class FileDuplicateGroupViewModel : ObservableObject, IDisposable
 
 public sealed partial class FileCategoryTabViewModel : ObservableObject
 {
-    public FileCategoryTabViewModel(FileCategory? category, string name, string glyph)
+    public FileCategoryTabViewModel(FileCategory? category, string name)
     {
         Category = category;
         Name = name;
-        Glyph = glyph;
     }
 
     public FileCategory? Category { get; }
 
     public string Name { get; }
 
-    public string Glyph { get; }
+    public AppIcon Icon => FileCategoryClassifier.GetIcon(Category);
 
     [ObservableProperty]
     private int count;
@@ -394,12 +393,12 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
 
         CategoryTabs =
         [
-            new FileCategoryTabViewModel(null, "全部", "◉"),
-            new FileCategoryTabViewModel(FileCategory.Image, "图片", "图"),
-            new FileCategoryTabViewModel(FileCategory.Document, "文档", "文"),
-            new FileCategoryTabViewModel(FileCategory.Video, "视频", "影"),
-            new FileCategoryTabViewModel(FileCategory.Audio, "音乐", "音"),
-            new FileCategoryTabViewModel(FileCategory.Other, "其他", "档")
+            new FileCategoryTabViewModel(null, "全部"),
+            new FileCategoryTabViewModel(FileCategory.Image, "图片"),
+            new FileCategoryTabViewModel(FileCategory.Document, "文档"),
+            new FileCategoryTabViewModel(FileCategory.Video, "视频"),
+            new FileCategoryTabViewModel(FileCategory.Audio, "音乐"),
+            new FileCategoryTabViewModel(FileCategory.Other, "其他")
         ];
         ScanCommand = new AsyncRelayCommand(ScanAsync, () => !IsBusy);
         MergeAllCommand = new AsyncRelayCommand(
@@ -415,7 +414,7 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
         ShowAllCommand = new RelayCommand(() => SelectedCategoryTab = CategoryTabs[0]);
         ClosePreviewCommand = new RelayCommand(() => PreviewEntry = null);
 
-        LoadDrives();
+        _ = LoadDrivesAsync();
         SelectedCategoryTab = CategoryTabs[0];
     }
 
@@ -536,17 +535,14 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
                 StatusText = update.Message;
                 ScannedFileCount = update.FilesScanned;
             });
+            var roots = await GetScanRootsAsync(scanToken);
             var options = new FileScanOptions
             {
-                Roots = GetScanRoots(),
+                Roots = roots,
                 IncludeSimilarImages = true
             };
 
-            var result = await Task.Run(
-                async () => await _service
-                    .ScanAsync(options, progress, scanToken)
-                    .ConfigureAwait(false),
-                scanToken);
+            var result = await _service.ScanAsync(options, progress, scanToken);
 
             foreach (var group in result.Groups
                 .Select(group => new FileDuplicateGroupViewModel(group, MergeGroupAsync, OpenPreviewAsync))
@@ -705,10 +701,10 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
         return $"已合并 {result.MergedGroups} 组，隔离 {result.QuarantinedFiles} 个文件 · {ByteFormatter.Format(result.QuarantinedBytes)}";
     }
 
-    private IReadOnlyList<string> GetScanRoots()
+    private async Task<IReadOnlyList<string>> GetScanRootsAsync(CancellationToken cancellationToken)
     {
         return _customScanRootPath is null
-            ? UserFileRoots.GetDefault()
+            ? await Task.Run(UserFileRoots.GetDefault, cancellationToken)
             : [_customScanRootPath];
     }
 
@@ -768,12 +764,33 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
         StatusText = "已恢复默认扫描位置。";
     }
 
-    private void LoadDrives()
+    private async Task LoadDrivesAsync()
     {
         if (!ShowDrivePicker)
         {
             return;
         }
+
+        IReadOnlyList<ScanDriveViewModel> drives;
+        try
+        {
+            drives = await Task.Run(EnumerateDrives);
+        }
+        catch (Exception)
+        {
+            // 无法枚举磁盘时仅保留文件夹选择。
+            return;
+        }
+
+        foreach (var drive in drives)
+        {
+            Drives.Add(drive);
+        }
+    }
+
+    private static IReadOnlyList<ScanDriveViewModel> EnumerateDrives()
+    {
+        var drives = new List<ScanDriveViewModel>();
 
         try
         {
@@ -791,7 +808,7 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
                         Path.DirectorySeparatorChar,
                         Path.AltDirectorySeparatorChar);
                     var display = $"{name}  ·  {drive.DriveFormat}  ·  剩余 {ByteFormatter.Format(drive.AvailableFreeSpace)}";
-                    Drives.Add(new ScanDriveViewModel(name, drive.RootDirectory.FullName, display));
+                    drives.Add(new ScanDriveViewModel(name, drive.RootDirectory.FullName, display));
                 }
                 catch (Exception)
                 {
@@ -803,6 +820,8 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
         {
             // 无法枚举磁盘时仅保留文件夹选择。
         }
+
+        return drives;
     }
 
     private async Task OpenPreviewAsync(DuplicateFileEntryViewModel entry)
@@ -825,7 +844,7 @@ public partial class FilesPageViewModel : ObservableObject, IDisposable
             return;
         }
 
-        const int maxAutomaticPreviews = 120;
+        const int maxAutomaticPreviews = 48;
         var entries = Groups
             .SelectMany(group => group.Files)
             .Take(maxAutomaticPreviews)

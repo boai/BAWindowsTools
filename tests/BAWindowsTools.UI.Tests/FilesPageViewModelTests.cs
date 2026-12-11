@@ -1,3 +1,4 @@
+using BAWindowsTools.App.Icons;
 using BAWindowsTools.App.Services;
 using BAWindowsTools.App.ViewModels;
 using BAWindowsTools.Modules.Files;
@@ -7,6 +8,15 @@ namespace BAWindowsTools.UI.Tests;
 
 public sealed class FilesPageViewModelTests
 {
+    [Fact]
+    public void Category_tabs_expose_vector_icons()
+    {
+        var viewModel = new FilesPageViewModel(new FakeFileDedupService());
+
+        Assert.Equal(AppIcon.Grid, viewModel.CategoryTabs[0].Icon);
+        Assert.Equal(AppIcon.Image, viewModel.CategoryTabs[1].Icon);
+    }
+
     [Fact]
     public async Task Scan_populates_groups_and_summary()
     {

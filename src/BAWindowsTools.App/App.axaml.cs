@@ -156,6 +156,9 @@ public partial class App : Application
             {
                 DataContext = new MainWindowViewModel(host.Modules, platform, channelName, pageFactory, aboutPage)
             };
+            desktop.MainWindow.Show();
+            desktop.MainWindow.Activate();
+
 
             _ = debloatPage.RefreshCommand.ExecuteAsync(null);
             _ = diskPage.LoadVolumesCommand.ExecuteAsync(null);

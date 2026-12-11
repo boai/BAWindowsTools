@@ -1,3 +1,4 @@
+using BAWindowsTools.App.Icons;
 using BAWindowsTools.Sdk;
 
 namespace BAWindowsTools.App.ViewModels;
@@ -81,15 +82,16 @@ public static class FileCategoryClassifier
         };
     }
 
-    public static string GetGlyph(FileCategory category)
+    public static AppIcon GetIcon(FileCategory? category)
     {
         return category switch
         {
-            FileCategory.Image => "图",
-            FileCategory.Document => "文",
-            FileCategory.Video => "影",
-            FileCategory.Audio => "音",
-            _ => "档"
+            FileCategory.Image => AppIcon.Image,
+            FileCategory.Document => AppIcon.Document,
+            FileCategory.Video => AppIcon.Film,
+            FileCategory.Audio => AppIcon.Music,
+            FileCategory.Other => AppIcon.Grid,
+            _ => AppIcon.Grid
         };
     }
 }

@@ -17,7 +17,7 @@ public sealed class TreemapControl : Control
 
     private static readonly SolidColorBrush[] Palette =
     [
-        new(Color.FromRgb(0x0F, 0x76, 0x6E)),
+        new(Color.FromRgb(0x0E, 0x8A, 0x43)),
         new(Color.FromRgb(0x03, 0x69, 0xA1)),
         new(Color.FromRgb(0xB4, 0x53, 0x09)),
         new(Color.FromRgb(0x6D, 0x28, 0xD9)),

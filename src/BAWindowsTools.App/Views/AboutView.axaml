@@ -2,11 +2,12 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:BAWindowsTools.App.ViewModels"
              xmlns:conv="using:Avalonia.Data.Converters"
+             xmlns:icons="using:BAWindowsTools.App.Icons"
              x:Class="BAWindowsTools.App.Views.AboutView"
              x:DataType="vm:AboutPageViewModel">
     <ScrollViewer>
-        <StackPanel Margin="36,30,36,40" Spacing="20">
-            <StackPanel Spacing="6">
+        <StackPanel Margin="32,28,32,36" Spacing="16">
+            <StackPanel Spacing="4">
                 <TextBlock Text="ABOUT · 关于" Classes="eyebrow" />
                 <TextBlock Text="关于与更新" Classes="page-title" />
                 <TextBlock Text="版本信息、更新检查与项目说明。"
@@ -16,23 +17,22 @@
             </StackPanel>
 
             <Border Classes="card">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
-                    <Border Width="58"
-                            Height="58"
-                            CornerRadius="18"
-                            Background="{DynamicResource BrandGradientBrush}"
-                            BoxShadow="0 10 24 0 #30000000">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                    <Border Width="48"
+                            Height="48"
+                            CornerRadius="10"
+                            Background="{DynamicResource AccentBrush}">
                         <TextBlock Text="博"
-                                   FontSize="28"
+                                   FontSize="23"
                                    FontWeight="Bold"
-                                   Foreground="White"
+                                   Foreground="{DynamicResource OnAccentBrush}"
                                    HorizontalAlignment="Center"
                                    VerticalAlignment="Center" />
                     </Border>
-                    <StackPanel Grid.Column="1" Spacing="7">
+                    <StackPanel Grid.Column="1" Spacing="6">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <TextBlock Text="博爱工具箱"
-                                       FontSize="22"
+                                       FontSize="20"
                                        FontWeight="SemiBold"
                                        Foreground="{DynamicResource TextPrimaryBrush}"
                                        VerticalAlignment="Center" />
@@ -46,7 +46,7 @@
                                    Classes="page-subtitle"
                                    MaxWidth="680"
                                    HorizontalAlignment="Left" />
-                        <StackPanel Orientation="Horizontal" Spacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
                             <Border Classes="chip">
                                 <TextBlock Text="{Binding ChannelText}" Classes="chip-text" />
                             </Border>
@@ -62,7 +62,7 @@
                 <StackPanel Spacing="12">
                     <TextBlock Text="软件更新" Classes="section-title" />
 
-                    <StackPanel Orientation="Horizontal" Spacing="8">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
                         <Ellipse Width="6"
                                  Height="6"
                                  Fill="{DynamicResource AccentBrush}"
@@ -71,35 +71,66 @@
                     </StackPanel>
 
                     <WrapPanel Orientation="Horizontal">
-                        <Button Content="检查更新"
-                                Classes="primary"
+                        <Button Classes="primary"
                                 Command="{Binding CheckForUpdatesCommand}"
-                                MinWidth="104"
-                                Margin="0,0,8,8" />
-                        <Button Content="下载并校验"
-                                Classes="secondary"
+                                Margin="0,0,8,8">
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <Path Data="{x:Static icons:AppIcons.Refresh}"
+                                      Width="15"
+                                      Height="15"
+                                      Stretch="Uniform"
+                                      Stroke="{DynamicResource OnAccentBrush}"
+                                      StrokeThickness="1.8"
+                                      StrokeLineCap="Round"
+                                      StrokeJoin="Round"
+                                      VerticalAlignment="Center" />
+                                <TextBlock Text="检查更新" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="secondary"
                                 Command="{Binding DownloadUpdateCommand}"
                                 IsVisible="{Binding HasUpdate}"
-                                MinWidth="112"
-                                Margin="0,0,8,8" />
+                                Margin="0,0,8,8">
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <Path Data="{x:Static icons:AppIcons.Apply}"
+                                      Width="15"
+                                      Height="15"
+                                      Stretch="Uniform"
+                                      Stroke="{DynamicResource TextSecondaryBrush}"
+                                      StrokeThickness="1.8"
+                                      StrokeLineCap="Round"
+                                      StrokeJoin="Round"
+                                      VerticalAlignment="Center" />
+                                <TextBlock Text="下载并校验" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
                         <Button Content="取消下载"
                                 Classes="ghost"
                                 Command="{Binding CancelDownloadCommand}"
                                 IsVisible="{Binding IsDownloading}"
-                                MinWidth="104"
                                 Margin="0,0,8,8" />
                         <Button Content="打开发布页"
                                 Classes="ghost"
                                 Command="{Binding OpenReleasePageCommand}"
                                 IsVisible="{Binding HasUpdate}"
-                                MinWidth="112"
                                 Margin="0,0,8,8" />
-                        <Button Content="打开下载文件夹"
-                                Classes="ghost"
+                        <Button Classes="ghost"
                                 Command="{Binding OpenDownloadFolderCommand}"
                                 IsVisible="{Binding DownloadPath, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"
-                                MinWidth="128"
-                                Margin="0,0,8,8" />
+                                Margin="0,0,8,8">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Path Data="{x:Static icons:AppIcons.FolderOpen}"
+                                      Width="14"
+                                      Height="14"
+                                      Stretch="Uniform"
+                                      Stroke="{DynamicResource TextSecondaryBrush}"
+                                      StrokeThickness="1.8"
+                                      StrokeLineCap="Round"
+                                      StrokeJoin="Round"
+                                      VerticalAlignment="Center" />
+                                <TextBlock Text="打开下载文件夹" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
                     </WrapPanel>
 
                     <ProgressBar IsVisible="{Binding IsDownloading}"

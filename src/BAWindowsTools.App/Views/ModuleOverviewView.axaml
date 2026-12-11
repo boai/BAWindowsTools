@@ -1,11 +1,12 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:BAWindowsTools.App.ViewModels"
+             xmlns:icons="using:BAWindowsTools.App.Icons"
              x:Class="BAWindowsTools.App.Views.ModuleOverviewView"
              x:DataType="vm:ModuleOverviewViewModel">
     <ScrollViewer>
-        <StackPanel Margin="36,30,36,40" Spacing="20">
-            <StackPanel Spacing="6">
+        <StackPanel Margin="32,28,32,36" Spacing="16">
+            <StackPanel Spacing="4">
                 <TextBlock Text="MODULE · 模块" Classes="eyebrow" />
                 <TextBlock Text="{Binding Module.Name}" Classes="page-title" />
                 <TextBlock Text="{Binding Module.Description}"
@@ -15,18 +16,22 @@
             </StackPanel>
 
             <Border Classes="card">
-                <StackPanel Spacing="14">
+                <StackPanel Spacing="12">
                     <StackPanel Orientation="Horizontal" Spacing="10">
-                        <Border Width="38"
-                                Height="38"
-                                CornerRadius="12"
+                        <Border Width="36"
+                                Height="36"
+                                CornerRadius="8"
                                 Background="{DynamicResource AccentSoftBrush}">
-                            <TextBlock Text="{Binding Module.Glyph}"
-                                       FontSize="16"
-                                       FontWeight="SemiBold"
-                                       Foreground="{DynamicResource AccentTextBrush}"
-                                       HorizontalAlignment="Center"
-                                       VerticalAlignment="Center" />
+                            <Path Data="{Binding Module.Icon, Converter={StaticResource AppIconConverter}}"
+                                  Width="18"
+                                  Height="18"
+                                  Stretch="Uniform"
+                                  Stroke="{DynamicResource AccentTextBrush}"
+                                  StrokeThickness="1.6"
+                                  StrokeLineCap="Round"
+                                  StrokeJoin="Round"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center" />
                         </Border>
                         <StackPanel VerticalAlignment="Center" Spacing="1">
                             <TextBlock Text="{Binding Module.Name}"

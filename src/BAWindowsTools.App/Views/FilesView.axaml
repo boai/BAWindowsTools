@@ -2,12 +2,13 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:BAWindowsTools.App.ViewModels"
              xmlns:controls="using:BAWindowsTools.App.Controls"
+             xmlns:icons="using:BAWindowsTools.App.Icons"
              x:Class="BAWindowsTools.App.Views.FilesView"
              x:DataType="vm:FilesPageViewModel">
     <Grid>
-        <ScrollViewer>
-            <StackPanel Margin="36,30,36,40" Spacing="20">
-                <StackPanel Spacing="6">
+        <Grid RowDefinitions="Auto,*" Margin="32,28,32,36" RowSpacing="16">
+            <StackPanel Grid.Row="0" Spacing="16">
+                <StackPanel Spacing="4">
                     <TextBlock Text="LIBRARY · 文件整理" Classes="eyebrow" />
                     <TextBlock Text="文件管理" Classes="page-title" />
                     <TextBlock Text="按内容查找不同文件名的重复文件（文档/音频/视频/图片等），相似图片给出最佳选择。合并 = 保留推荐项，其余进入隔离区。"
@@ -17,7 +18,7 @@
                 </StackPanel>
 
                 <Border Classes="card">
-                    <StackPanel Spacing="14">
+                    <StackPanel Spacing="12">
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                             <TextBlock Text="扫描范围"
                                        Classes="muted"
@@ -30,13 +31,13 @@
                                        ToolTip.Tip="{Binding ScanRootText}" />
                             <StackPanel Grid.Column="2"
                                         Orientation="Horizontal"
-                                        Spacing="6"
+                                        Spacing="8"
                                         VerticalAlignment="Center">
                                 <ComboBox IsVisible="{Binding ShowDrivePicker}"
                                           ItemsSource="{Binding Drives}"
                                           SelectedItem="{Binding SelectedDrive}"
                                           PlaceholderText="选择磁盘"
-                                          MinWidth="190"
+                                          MinWidth="180"
                                           ToolTip.Tip="扫描整个磁盘；也可以选择文件夹">
                                     <ComboBox.ItemTemplate>
                                         <DataTemplate x:DataType="vm:ScanDriveViewModel">
@@ -44,15 +45,25 @@
                                         </DataTemplate>
                                     </ComboBox.ItemTemplate>
                                 </ComboBox>
-                                <Button Content="选择文件夹…"
-                                        Classes="secondary"
-                                        Command="{Binding SelectFolderCommand}"
-                                        MinWidth="112" />
+                                <Button Classes="secondary"
+                                        Command="{Binding SelectFolderCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="7">
+                                        <Path Data="{x:Static icons:AppIcons.FolderOpen}"
+                                              Width="15"
+                                              Height="15"
+                                              Stretch="Uniform"
+                                              Stroke="{DynamicResource TextSecondaryBrush}"
+                                              StrokeThickness="1.8"
+                                              StrokeLineCap="Round"
+                                              StrokeJoin="Round"
+                                              VerticalAlignment="Center" />
+                                        <TextBlock Text="选择文件夹…" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
                                 <Button Content="默认位置"
                                         Classes="ghost"
                                         Command="{Binding ResetScanRootCommand}"
-                                        IsVisible="{Binding IsUsingCustomRoot}"
-                                        MinWidth="88" />
+                                        IsVisible="{Binding IsUsingCustomRoot}" />
                             </StackPanel>
                         </Grid>
 
@@ -62,19 +73,41 @@
                             <StackPanel Orientation="Horizontal"
                                         Spacing="8"
                                         VerticalAlignment="Center">
-                                <Button Content="扫描"
-                                        Classes="primary"
-                                        Command="{Binding ScanCommand}"
-                                        MinWidth="96" />
-                                <Button Content="{Binding MergeAllText}"
-                                        Classes="danger"
-                                        Command="{Binding MergeAllCommand}"
-                                        MinWidth="128" />
+                                <Button Classes="primary"
+                                        Command="{Binding ScanCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="7">
+                                        <Path Data="{x:Static icons:AppIcons.Scan}"
+                                              Width="15"
+                                              Height="15"
+                                              Stretch="Uniform"
+                                              Stroke="{DynamicResource OnAccentBrush}"
+                                              StrokeThickness="1.8"
+                                              StrokeLineCap="Round"
+                                              StrokeJoin="Round"
+                                              VerticalAlignment="Center" />
+                                        <TextBlock Text="扫描" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="danger"
+                                        Command="{Binding MergeAllCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="7">
+                                        <Path Data="{x:Static icons:AppIcons.Trash}"
+                                              Width="15"
+                                              Height="15"
+                                              Stretch="Uniform"
+                                              Stroke="{DynamicResource DangerTextBrush}"
+                                              StrokeThickness="1.8"
+                                              StrokeLineCap="Round"
+                                              StrokeJoin="Round"
+                                              VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding MergeAllText}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
                             </StackPanel>
                             <StackPanel Grid.Column="1"
                                         HorizontalAlignment="Right"
                                         VerticalAlignment="Center"
-                                        Spacing="2">
+                                        Spacing="1">
                                 <TextBlock Text="{Binding SummaryText}"
                                            Classes="metric"
                                            HorizontalAlignment="Right" />
@@ -85,7 +118,7 @@
                         </Grid>
 
                         <StackPanel Orientation="Horizontal"
-                                    Spacing="8"
+                                    Spacing="7"
                                     IsVisible="{Binding ShowIdleStatus}">
                             <Ellipse Width="6"
                                      Height="6"
@@ -97,14 +130,14 @@
                 </Border>
 
                 <Border Classes="card" IsVisible="{Binding IsBusy}">
-                    <StackPanel Spacing="12"
+                    <StackPanel Spacing="10"
                                 HorizontalAlignment="Center"
-                                Margin="0,8">
-                        <controls:ScanRadarControl Width="180"
-                                                   Height="180"
-                                                   IsActive="{Binding IsScanning}" />
+                                Margin="0,10">
+                        <controls:ScanRadarControl Width="120"
+                                                   Height="120"
+                                                   IsActive="{Binding IsBusy}" />
                         <TextBlock Text="{Binding BusyTitle}"
-                                   FontSize="20"
+                                   FontSize="18"
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextPrimaryBrush}"
                                    HorizontalAlignment="Center" />
@@ -118,45 +151,59 @@
                                    Classes="subtle"
                                    IsVisible="{Binding IsScanning}"
                                    HorizontalAlignment="Center" />
-                        <Button Content="取消扫描"
-                                Classes="secondary"
+                        <Button Classes="secondary"
                                 Command="{Binding CancelScanCommand}"
                                 IsVisible="{Binding IsScanning}"
                                 HorizontalAlignment="Center"
-                                MinWidth="96"
-                                Margin="0,2,0,0" />
+                                Margin="0,2,0,0">
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <Path Data="{x:Static icons:AppIcons.Close}"
+                                      Width="14"
+                                      Height="14"
+                                      Stretch="Uniform"
+                                      Stroke="{DynamicResource TextSecondaryBrush}"
+                                      StrokeThickness="1.8"
+                                      StrokeLineCap="Round"
+                                      StrokeJoin="Round"
+                                      VerticalAlignment="Center" />
+                                <TextBlock Text="取消扫描" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
                 </Border>
 
-                <Border Classes="card tight" IsVisible="{Binding HasGroups}">
-                    <ListBox Classes="tabs"
-                             ItemsSource="{Binding CategoryTabs}"
-                             SelectedItem="{Binding SelectedCategoryTab}">
-                        <ListBox.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel Orientation="Horizontal" />
-                            </ItemsPanelTemplate>
-                        </ListBox.ItemsPanel>
-                        <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:FileCategoryTabViewModel">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <TextBlock Text="{Binding Glyph}"
-                                               FontSize="11"
-                                               FontWeight="SemiBold"
-                                               Foreground="{DynamicResource AccentTextBrush}"
-                                               VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding Name}"
-                                               FontSize="12"
-                                               FontWeight="SemiBold"
-                                               VerticalAlignment="Center" />
-                                    <Border Classes="chip" Padding="6,1">
-                                        <TextBlock Text="{Binding CountText}" Classes="chip-text" />
-                                    </Border>
-                                </StackPanel>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                </Border>
+                <ListBox Classes="tabs"
+                         ItemsSource="{Binding CategoryTabs}"
+                         SelectedItem="{Binding SelectedCategoryTab}"
+                         IsVisible="{Binding HasGroups}">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FileCategoryTabViewModel">
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <Path Data="{Binding Icon, Converter={StaticResource AppIconConverter}}"
+                                      Classes="tab-icon"
+                                      Width="14"
+                                      Height="14"
+                                      Stretch="Uniform"
+                                      StrokeLineCap="Round"
+                                      StrokeJoin="Round"
+                                      VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Name}"
+                                           FontSize="11.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{Binding $parent[ListBoxItem].Foreground}"
+                                           VerticalAlignment="Center" />
+                                <Border Classes="chip" Padding="6,1">
+                                    <TextBlock Text="{Binding CountText}" Classes="chip-text" />
+                                </Border>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
 
                 <TextBlock Text="点击缩略图查看预览；每组可选择保留项，默认使用智能推荐。"
                            Classes="subtle"
@@ -166,17 +213,22 @@
                 <Border Classes="card" IsVisible="{Binding ShowEmptyState}">
                     <StackPanel Spacing="10"
                                 HorizontalAlignment="Center"
-                                Margin="0,16">
-                        <Border Width="46"
-                                Height="46"
-                                CornerRadius="14"
+                                Margin="0,14">
+                        <Border Width="40"
+                                Height="40"
+                                CornerRadius="8"
                                 Background="{DynamicResource AccentSoftBrush}"
                                 HorizontalAlignment="Center">
-                            <TextBlock Text="❏"
-                                       FontSize="22"
-                                       Foreground="{DynamicResource AccentBrush}"
-                                       HorizontalAlignment="Center"
-                                       VerticalAlignment="Center" />
+                            <Path Data="{x:Static icons:AppIcons.Files}"
+                                  Width="20"
+                                  Height="20"
+                                  Stretch="Uniform"
+                                  Stroke="{DynamicResource AccentTextBrush}"
+                                  StrokeThickness="1.6"
+                                  StrokeLineCap="Round"
+                                  StrokeJoin="Round"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center" />
                         </Border>
                         <TextBlock Text="还没有重复文件分组" Classes="empty-title" />
                         <TextBlock Text="扫描后按内容分组展示；图片与文档会生成缩略图，合并前请确认推荐保留项。"
@@ -195,17 +247,22 @@
                 <Border Classes="card" IsVisible="{Binding ShowFilteredEmptyState}">
                     <StackPanel Spacing="10"
                                 HorizontalAlignment="Center"
-                                Margin="0,16">
-                        <Border Width="46"
-                                Height="46"
-                                CornerRadius="14"
+                                Margin="0,14">
+                        <Border Width="40"
+                                Height="40"
+                                CornerRadius="8"
                                 Background="{DynamicResource AccentSoftBrush}"
                                 HorizontalAlignment="Center">
-                            <TextBlock Text="⌁"
-                                       FontSize="22"
-                                       Foreground="{DynamicResource AccentBrush}"
-                                       HorizontalAlignment="Center"
-                                       VerticalAlignment="Center" />
+                            <Path Data="{x:Static icons:AppIcons.Grid}"
+                                  Width="20"
+                                  Height="20"
+                                  Stretch="Uniform"
+                                  Stroke="{DynamicResource AccentTextBrush}"
+                                  StrokeThickness="1.6"
+                                  StrokeLineCap="Round"
+                                  StrokeJoin="Round"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center" />
                         </Border>
                         <TextBlock Text="该分类没有重复文件" Classes="empty-title" />
                         <TextBlock Text="切换到其他分类，或查看全部重复组。"
@@ -221,19 +278,38 @@
                     </StackPanel>
                 </Border>
 
-                <ItemsControl ItemsSource="{Binding FilteredGroups}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:FileDuplicateGroupViewModel">
-                            <Border Classes="card" Margin="0,0,0,12">
-                                <StackPanel Spacing="14">
+            </StackPanel>
+
+            <ListBox Grid.Row="1"
+                     Classes="groups"
+                     ItemsSource="{Binding FilteredGroups}"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     Padding="0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <VirtualizingStackPanel />
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:FileDuplicateGroupViewModel">
+                            <Border Classes="card" Margin="0,0,0,10">
+                                <StackPanel Spacing="12">
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                        <StackPanel Spacing="8">
-                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <StackPanel Spacing="6">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
                                                 <Border Classes="chip" Classes.accent="True">
                                                     <StackPanel Orientation="Horizontal" Spacing="5">
-                                                        <TextBlock Text="{Binding CategoryGlyph}"
-                                                                   Classes="chip-text"
-                                                                   Classes.accent="True" />
+                                                        <Path Data="{Binding CategoryIcon, Converter={StaticResource AppIconConverter}}"
+                                                              Width="12"
+                                                              Height="12"
+                                                              Stretch="Uniform"
+                                                              Stroke="{DynamicResource AccentTextBrush}"
+                                                              StrokeThickness="1.8"
+                                                              StrokeLineCap="Round"
+                                                              StrokeJoin="Round"
+                                                              VerticalAlignment="Center" />
                                                         <TextBlock Text="{Binding CategoryText}"
                                                                    Classes="chip-text"
                                                                    Classes.accent="True" />
@@ -273,16 +349,28 @@
                                                         Command="{Binding UseRecommendedCommand}"
                                                         IsVisible="{Binding IsKeepCustom}"
                                                         FontSize="10.5"
-                                                        Padding="8,3"
-                                                        MinHeight="24" />
+                                                        Padding="8,0"
+                                                        MinHeight="26"
+                                                        Height="26" />
                                             </Grid>
                                         </StackPanel>
                                         <Button Grid.Column="1"
-                                                Content="合并此组"
-                                                Classes="secondary"
+                                                Classes="secondary sm"
                                                 Command="{Binding MergeCommand}"
-                                                MinWidth="96"
-                                                VerticalAlignment="Center" />
+                                                VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <Path Data="{x:Static icons:AppIcons.Trash}"
+                                                      Width="13"
+                                                      Height="13"
+                                                      Stretch="Uniform"
+                                                      Stroke="{DynamicResource TextSecondaryBrush}"
+                                                      StrokeThickness="1.8"
+                                                      StrokeLineCap="Round"
+                                                      StrokeJoin="Round"
+                                                      VerticalAlignment="Center" />
+                                                <TextBlock Text="合并此组" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
                                     </Grid>
 
                                     <Rectangle Height="1" Fill="{DynamicResource DividerBrush}" />
@@ -296,15 +384,15 @@
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="vm:DuplicateFileEntryViewModel">
                                                 <Border Classes="tile-card"
-                                                        Width="188"
+                                                        Classes.recommended="{Binding IsRecommended}"
+                                                        Width="180"
                                                         Margin="0,0,6,10">
-                                                    <StackPanel Spacing="7">
+                                                    <StackPanel Spacing="6">
                                                         <Button Classes="tile-preview"
                                                                 Command="{Binding OpenPreviewCommand}"
                                                                 ToolTip.Tip="点击查看预览">
                                                             <Border Classes="thumb"
-                                                                    Classes.recommended="{Binding IsRecommended}"
-                                                                    Height="112"
+                                                                    Height="116"
                                                                     ClipToBounds="True">
                                                                 <Grid ClipToBounds="True">
                                                                     <Image Source="{Binding Thumbnail}"
@@ -333,35 +421,23 @@
                                                                             <StackPanel IsVisible="{Binding ShowPlaceholderLines}"
                                                                                         Spacing="5"
                                                                                         Margin="0,4,0,0">
-                                                                                <Rectangle Height="3"
-                                                                                           RadiusX="1.5"
-                                                                                           RadiusY="1.5"
-                                                                                           Fill="{DynamicResource PaperLineBrush}" />
-                                                                                <Rectangle Height="3"
-                                                                                           Width="124"
-                                                                                           HorizontalAlignment="Left"
-                                                                                           RadiusX="1.5"
-                                                                                           RadiusY="1.5"
-                                                                                           Fill="{DynamicResource PaperLineBrush}" />
-                                                                                <Rectangle Height="3"
-                                                                                           Width="96"
-                                                                                           HorizontalAlignment="Left"
-                                                                                           RadiusX="1.5"
-                                                                                           RadiusY="1.5"
-                                                                                           Fill="{DynamicResource PaperLineBrush}" />
+                                                                                <Rectangle Height="3" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource PaperLineBrush}" />
+                                                                                <Rectangle Height="3" Width="124" HorizontalAlignment="Left" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource PaperLineBrush}" />
+                                                                                <Rectangle Height="3" Width="96" HorizontalAlignment="Left" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource PaperLineBrush}" />
                                                                             </StackPanel>
                                                                         </StackPanel>
                                                                     </Grid>
 
                                                                     <Border Classes="chip"
-                                                                            Classes.accent="True"
+                                                                            Background="{DynamicResource AccentStrongBrush}"
                                                                             HorizontalAlignment="Left"
                                                                             VerticalAlignment="Top"
                                                                             Margin="6"
                                                                             IsVisible="{Binding IsRecommended}">
                                                                         <TextBlock Text="推荐"
-                                                                                   Classes="chip-text"
-                                                                                   Classes.accent="True" />
+                                                                                   FontSize="9.5"
+                                                                                   FontWeight="SemiBold"
+                                                                                   Foreground="{DynamicResource OnAccentBrush}" />
                                                                     </Border>
 
                                                                     <Border Background="#66000000"
@@ -378,7 +454,7 @@
 
                                                         <StackPanel Spacing="1">
                                                             <TextBlock Text="{Binding FileName}"
-                                                                       FontSize="12"
+                                                                       FontSize="11.5"
                                                                        FontWeight="SemiBold"
                                                                        Foreground="{DynamicResource TextPrimaryBrush}"
                                                                        TextTrimming="CharacterEllipsis" />
@@ -410,12 +486,16 @@
                                 </StackPanel>
                             </Border>
                         </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </StackPanel>
-        </ScrollViewer>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
 
         <Border Classes="thumb-overlay" IsVisible="{Binding IsPreviewOpen}">
+            <ContentControl Content="{Binding PreviewEntry}"
+                            HorizontalContentAlignment="Stretch"
+                            VerticalContentAlignment="Stretch">
+                <ContentControl.ContentTemplate>
+                    <DataTemplate x:DataType="vm:DuplicateFileEntryViewModel">
             <Border Classes="card"
                     MaxWidth="900"
                     MaxHeight="700"
@@ -426,38 +506,46 @@
                 <Grid RowDefinitions="Auto,*,Auto" RowSpacing="14">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                         <StackPanel Spacing="3">
-                            <TextBlock Text="{Binding PreviewEntry.FileName}"
+                            <TextBlock Text="{Binding FileName}"
                                        FontSize="18"
                                        FontWeight="SemiBold"
                                        Foreground="{DynamicResource TextPrimaryBrush}" />
-                            <TextBlock Text="{Binding PreviewEntry.Path}"
+                            <TextBlock Text="{Binding Path}"
                                        Classes="path"
                                        TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                         <Button Grid.Column="1"
-                                Content="关闭"
-                                Classes="ghost"
-                                Command="{Binding ClosePreviewCommand}"
-                                MinWidth="72"
-                                VerticalAlignment="Center" />
+                                Classes="secondary icon-only"
+                                Command="{Binding $parent[UserControl].DataContext.ClosePreviewCommand}"
+                                VerticalAlignment="Center"
+                                ToolTip.Tip="关闭">
+                            <Path Data="{x:Static icons:AppIcons.Close}"
+                                  Width="14"
+                                  Height="14"
+                                  Stretch="Uniform"
+                                  Stroke="{DynamicResource TextSecondaryBrush}"
+                                  StrokeThickness="1.8"
+                                  StrokeLineCap="Round"
+                                  StrokeJoin="Round" />
+                        </Button>
                     </Grid>
 
                     <Border Grid.Row="1"
                             Background="{DynamicResource SurfaceAltBrush}"
                             BorderBrush="{DynamicResource CardBorderBrush}"
                             BorderThickness="1"
-                            CornerRadius="12"
+                            CornerRadius="8"
                             ClipToBounds="True"
                             MinHeight="360">
                         <Grid>
-                            <Image Source="{Binding PreviewEntry.Thumbnail}"
-                                   IsVisible="{Binding PreviewEntry.HasThumbnail}"
+                            <Image Source="{Binding Thumbnail}"
+                                   IsVisible="{Binding HasThumbnail}"
                                    Stretch="Uniform"
                                    Margin="16" />
 
-                            <ScrollViewer IsVisible="{Binding PreviewEntry.ShowDocumentContent}">
+                            <ScrollViewer IsVisible="{Binding ShowDocumentContent}">
                                 <Border Background="{DynamicResource PaperBrush}"
-                                        CornerRadius="12"
+                                        CornerRadius="8"
                                         Padding="26"
                                         Margin="16"
                                         MaxWidth="680"
@@ -465,23 +553,23 @@
                                     <StackPanel Spacing="12">
                                         <StackPanel Orientation="Horizontal" Spacing="8">
                                             <Border Classes="chip" Classes.accent="True">
-                                                <TextBlock Text="{Binding PreviewEntry.ExtensionText}"
+                                                <TextBlock Text="{Binding ExtensionText}"
                                                            Classes="chip-text"
                                                            Classes.accent="True" />
                                             </Border>
-                                            <TextBlock Text="{Binding PreviewEntry.PreviewKindText}"
+                                            <TextBlock Text="{Binding PreviewKindText}"
                                                        Classes="subtle"
                                                        VerticalAlignment="Center" />
                                         </StackPanel>
 
-                                        <SelectableTextBlock Text="{Binding PreviewEntry.TextSnippet}"
-                                                             IsVisible="{Binding PreviewEntry.HasTextSnippet}"
+                                        <SelectableTextBlock Text="{Binding TextSnippet}"
+                                                             IsVisible="{Binding HasTextSnippet}"
                                                              FontSize="13"
                                                              LineHeight="21"
                                                              Foreground="{DynamicResource PaperTextBrush}"
                                                              TextWrapping="Wrap" />
 
-                                        <StackPanel IsVisible="{Binding PreviewEntry.ShowPlaceholderLines}"
+                                        <StackPanel IsVisible="{Binding ShowPlaceholderLines}"
                                                     Spacing="8">
                                             <TextBlock Text="该格式暂不支持内嵌渲染。可以用系统默认应用打开后查看完整内容。"
                                                        Classes="muted"
@@ -494,20 +582,25 @@
                                 </Border>
                             </ScrollViewer>
 
-                            <StackPanel IsVisible="{Binding PreviewEntry.ShowLoadingPanel}"
+                            <StackPanel IsVisible="{Binding ShowLoadingPanel}"
                                         HorizontalAlignment="Center"
                                         VerticalAlignment="Center"
                                         Spacing="10">
-                                <Border Width="44"
-                                        Height="44"
-                                        CornerRadius="14"
+                                <Border Width="40"
+                                        Height="40"
+                                        CornerRadius="8"
                                         Background="{DynamicResource AccentSoftBrush}"
                                         HorizontalAlignment="Center">
-                                    <TextBlock Text="⋯"
-                                               FontSize="22"
-                                               Foreground="{DynamicResource AccentBrush}"
-                                               HorizontalAlignment="Center"
-                                               VerticalAlignment="Center" />
+                                    <Path Data="{x:Static icons:AppIcons.Image}"
+                                          Width="20"
+                                          Height="20"
+                                          Stretch="Uniform"
+                                          Stroke="{DynamicResource AccentTextBrush}"
+                                          StrokeThickness="1.6"
+                                          StrokeLineCap="Round"
+                                          StrokeJoin="Round"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center" />
                                 </Border>
                                 <TextBlock Text="正在生成预览…"
                                            Classes="muted"
@@ -518,11 +611,11 @@
 
                     <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="16">
                         <StackPanel Orientation="Horizontal" Spacing="10">
-                            <TextBlock Text="{Binding PreviewEntry.SizeText}" Classes="subtle" />
-                            <TextBlock Text="{Binding PreviewEntry.ScoreText}" Classes="subtle" />
+                            <TextBlock Text="{Binding SizeText}" Classes="subtle" />
+                            <TextBlock Text="{Binding ScoreText}" Classes="subtle" />
                         </StackPanel>
                         <TextBlock Grid.Column="1"
-                                   Text="{Binding PreviewEntry.RecommendationReason}"
+                                   Text="{Binding RecommendationReason}"
                                    Classes="muted"
                                    TextWrapping="Wrap"
                                    MaxWidth="420"
@@ -530,6 +623,9 @@
                     </Grid>
                 </Grid>
             </Border>
+                    </DataTemplate>
+                </ContentControl.ContentTemplate>
+            </ContentControl>
         </Border>
     </Grid>
 </UserControl>

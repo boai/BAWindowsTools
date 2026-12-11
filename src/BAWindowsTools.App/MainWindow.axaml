@@ -11,78 +11,69 @@
         Height="800"
         MinWidth="980"
         MinHeight="640"
-        Background="{DynamicResource AppBackgroundBrush}"
+        Background="{DynamicResource AppBackgroundGradientBrush}"
         WindowStartupLocation="CenterScreen">
-    <Grid ColumnDefinitions="284,*">
-        <Grid Grid.Column="0">
-            <Border Background="{DynamicResource SidebarGradientBrush}" />
-            <Ellipse Width="360"
-                     Height="360"
-                     HorizontalAlignment="Right"
-                     VerticalAlignment="Top"
-                     Margin="0,-150,-140,0"
-                     IsHitTestVisible="False">
-                <Ellipse.Fill>
-                    <RadialGradientBrush>
-                        <GradientStop Color="#332DD4BF" Offset="0" />
-                        <GradientStop Color="#002DD4BF" Offset="1" />
-                    </RadialGradientBrush>
-                </Ellipse.Fill>
-            </Ellipse>
-
-            <DockPanel Margin="18,22,18,16">
-                <StackPanel DockPanel.Dock="Top" Spacing="16">
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                        <Border Width="46"
-                                Height="46"
-                                CornerRadius="14"
-                                Background="{DynamicResource BrandGradientBrush}"
-                                BoxShadow="0 10 24 0 #50000000">
+    <Window.Transitions>
+        <Transitions>
+            <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut" />
+        </Transitions>
+    </Window.Transitions>
+    <Grid ColumnDefinitions="260,*">
+        <Border Grid.Column="0"
+                Background="{DynamicResource SidebarGradientBrush}"
+                BorderBrush="{DynamicResource SidebarDividerBrush}"
+                BorderThickness="0,0,1,0">
+            <DockPanel Margin="14,20,14,14">
+                <StackPanel DockPanel.Dock="Top" Spacing="14">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="4,0">
+                        <Border Width="34"
+                                Height="34"
+                                CornerRadius="8"
+                                Background="{DynamicResource AccentBrush}">
                             <TextBlock Text="博"
-                                       FontSize="23"
+                                       FontSize="17"
                                        FontWeight="Bold"
-                                       Foreground="White"
+                                       Foreground="{DynamicResource OnAccentBrush}"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center" />
                         </Border>
                         <StackPanel Grid.Column="1"
                                     VerticalAlignment="Center"
-                                    Spacing="2">
+                                    Spacing="1">
                             <TextBlock Text="博爱工具箱"
-                                       FontSize="18"
+                                       FontSize="14.5"
                                        FontWeight="SemiBold"
                                        Foreground="{DynamicResource SidebarTextBrush}" />
-                            <TextBlock Text="BAWindowsTools"
-                                       FontSize="10"
+                            <TextBlock Text="BAWINDOWSTOOLS"
+                                       FontSize="9"
+                                       LetterSpacing="0.6"
                                        Foreground="{DynamicResource SidebarMutedBrush}" />
                         </StackPanel>
                     </Grid>
 
-                    <StackPanel Orientation="Horizontal" Spacing="6">
+                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="4,0">
                         <Border Classes="sidebar-chip">
                             <TextBlock Text="{Binding ChannelText}"
-                                       FontSize="10"
+                                       FontSize="9.5"
                                        FontWeight="SemiBold"
                                        Foreground="{DynamicResource SidebarMutedBrush}" />
                         </Border>
                         <Border Classes="sidebar-chip">
                             <TextBlock Text="{Binding ModuleCountText}"
-                                       FontSize="10"
+                                       FontSize="9.5"
                                        Foreground="{DynamicResource SidebarMutedBrush}" />
                         </Border>
                     </StackPanel>
 
-                    <Rectangle Height="1"
-                               Fill="{DynamicResource SidebarDividerBrush}"
-                               Margin="0,2" />
+                    <Rectangle Height="1" Fill="{DynamicResource SidebarDividerBrush}" />
                 </StackPanel>
 
-                <StackPanel DockPanel.Dock="Bottom" Spacing="10">
+                <StackPanel DockPanel.Dock="Bottom" Spacing="10" Margin="2,0">
                     <Border Background="{DynamicResource SidebarHoverBrush}"
                             BorderBrush="{DynamicResource SidebarDividerBrush}"
                             BorderThickness="1"
-                            CornerRadius="14"
-                            Padding="12">
+                            CornerRadius="8"
+                            Padding="11">
                         <StackPanel Spacing="8">
                             <Grid ColumnDefinitions="*,Auto">
                                 <StackPanel Spacing="1">
@@ -91,12 +82,12 @@
                                                FontWeight="SemiBold"
                                                Foreground="{DynamicResource SidebarTextBrush}" />
                                     <TextBlock Text="{Binding VersionText}"
-                                               FontSize="10"
+                                               FontSize="9.5"
                                                Foreground="{DynamicResource SidebarMutedBrush}" />
                                 </StackPanel>
                                 <Ellipse Grid.Column="1"
-                                         Width="7"
-                                         Height="7"
+                                         Width="6"
+                                         Height="6"
                                          Fill="{DynamicResource AccentBrush}"
                                          VerticalAlignment="Center" />
                             </Grid>
@@ -107,35 +98,34 @@
                         </StackPanel>
                     </Border>
                     <TextBlock Text="{Binding PlatformText}"
-                               FontSize="9.5"
-                               Opacity="0.8"
+                               FontSize="9"
+                               Opacity="0.85"
                                Foreground="{DynamicResource SidebarMutedBrush}"
                                TextTrimming="CharacterEllipsis" />
                 </StackPanel>
 
                 <ListBox Classes="nav"
+                         Background="Transparent"
                          ItemsSource="{Binding Modules}"
                          SelectedItem="{Binding SelectedModule}"
-                         Margin="0,12,0,0">
+                         Margin="0,10,0,0">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:ModuleItemViewModel">
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                                <Border Width="32"
-                                        Height="32"
-                                        CornerRadius="10"
-                                        Background="{Binding GlyphBackground}">
-                                    <TextBlock Text="{Binding Glyph}"
-                                               FontSize="14"
-                                               FontWeight="SemiBold"
-                                               Foreground="{Binding GlyphForeground}"
-                                               HorizontalAlignment="Center"
-                                               VerticalAlignment="Center" />
-                                </Border>
+                            <Grid ColumnDefinitions="18,*" ColumnSpacing="10">
+                                <Path Data="{Binding Icon, Converter={StaticResource AppIconConverter}}"
+                                      Classes="nav-icon"
+                                      Width="18"
+                                      Height="18"
+                                      Stretch="Uniform"
+                                      StrokeLineCap="Round"
+                                      StrokeJoin="Round"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center" />
                                 <StackPanel Grid.Column="1"
                                             VerticalAlignment="Center"
                                             Spacing="1">
                                     <TextBlock Text="{Binding Name}"
-                                               FontSize="13"
+                                               FontSize="12.5"
                                                FontWeight="SemiBold"
                                                Foreground="{DynamicResource SidebarTextBrush}" />
                                     <TextBlock Text="{Binding Description}"
@@ -143,34 +133,17 @@
                                                Foreground="{DynamicResource SidebarMutedBrush}"
                                                TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
-                                <TextBlock Grid.Column="2"
-                                           Text="{Binding StateText}"
-                                           FontSize="9"
-                                           Foreground="{DynamicResource SidebarMutedBrush}"
-                                           VerticalAlignment="Center" />
                             </Grid>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
             </DockPanel>
-        </Grid>
+        </Border>
 
         <Grid Grid.Column="1">
             <Border Background="{DynamicResource AppBackgroundGradientBrush}" />
-            <Ellipse Width="560"
-                     Height="560"
-                     HorizontalAlignment="Right"
-                     VerticalAlignment="Top"
-                     Margin="0,-280,-220,0"
-                     IsHitTestVisible="False">
-                <Ellipse.Fill>
-                    <RadialGradientBrush>
-                        <GradientStop Color="#122DD4BF" Offset="0" />
-                        <GradientStop Color="#002DD4BF" Offset="1" />
-                    </RadialGradientBrush>
-                </Ellipse.Fill>
-            </Ellipse>
-            <ContentControl Content="{Binding CurrentPage}" />
+            <TransitioningContentControl Content="{Binding CurrentPage}"
+                                          PageTransition="{StaticResource PageTransition}" />
         </Grid>
     </Grid>
 </Window>

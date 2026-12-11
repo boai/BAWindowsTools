@@ -1,3 +1,4 @@
+using BAWindowsTools.App.Icons;
 using BAWindowsTools.App.Services;
 using BAWindowsTools.App.ViewModels;
 using BAWindowsTools.Core.Modules;
@@ -32,6 +33,22 @@ public sealed class MainWindowViewModelTests
         Assert.Equal("完整版", viewModel.ChannelText);
         Assert.Equal("v1.0.0", viewModel.VersionText);
         Assert.NotNull(viewModel.CurrentPage);
+    }
+
+    [Fact]
+    public void Modules_expose_vector_icons()
+    {
+        var modules = new[]
+        {
+            CreateRuntime("com.bawindowstools.cleaner", "清理"),
+            CreateRuntime("com.bawindowstools.files", "文件管理")
+        };
+
+        var viewModel = new MainWindowViewModel(
+            modules, new StubPlatform(), "完整版", new StubPageFactory(), CreateAboutPage());
+
+        Assert.Equal(AppIcon.Spark, viewModel.Modules[0].Icon);
+        Assert.Equal(AppIcon.Files, viewModel.Modules[1].Icon);
     }
 
     [Fact]

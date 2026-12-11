@@ -2,6 +2,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:BAWindowsTools.App.ViewModels"
              xmlns:views="using:BAWindowsTools.App.Views"
+             xmlns:icons="using:BAWindowsTools.App.Icons"
+             xmlns:animation="using:Avalonia.Animation"
              x:Class="BAWindowsTools.App.App"
              RequestedThemeVariant="Default">
              <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
@@ -11,6 +13,8 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceInclude Source="avares://BAWindowsTools.App/Styles/Theme.axaml" />
             </ResourceDictionary.MergedDictionaries>
+            <icons:AppIconConverter x:Key="AppIconConverter" />
+            <animation:CrossFade x:Key="PageTransition" Duration="0:0:0.2" />
         </ResourceDictionary>
     </Application.Resources>
 

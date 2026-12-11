@@ -7,7 +7,7 @@ using Avalonia.Threading;
 namespace BAWindowsTools.App.Controls;
 
 /// <summary>
-/// 文件扫描雷达动画：旋转扫描扇区、脉冲节点与中心放大镜。
+/// 扫描雷达动画：旋转扇区与拖尾、刻度环、节点光晕、轨道光点与中心放大镜。
 /// </summary>
 public sealed class ScanRadarControl : Control
 {
@@ -24,6 +24,7 @@ public sealed class ScanRadarControl : Control
     public ScanRadarControl()
     {
         _timer.Tick += OnTick;
+        IsHitTestVisible = false;
     }
 
     static ScanRadarControl()
@@ -75,8 +76,8 @@ public sealed class ScanRadarControl : Control
         var radius = Math.Max(12, (Math.Min(size.Width, size.Height) / 2) - 10);
         var dark = ActualThemeVariant == ThemeVariant.Dark;
         var accent = dark
-            ? Color.FromRgb(0x2D, 0xD4, 0xBF)
-            : Color.FromRgb(0x0F, 0x76, 0x6E);
+            ? Color.FromRgb(0x3D, 0xDC, 0x7A)
+            : Color.FromRgb(0x0E, 0x8A, 0x43);
 
         context.DrawEllipse(new SolidColorBrush(accent, 0.06), null, center, radius, radius);
 
@@ -91,43 +92,69 @@ public sealed class ScanRadarControl : Control
                 ringRadius);
         }
 
+        // 外圈缓慢旋转的刻度。
+        for (var index = 0; index < 24; index++)
+        {
+            var tickAngle = (_angle * 0.25) + (index * 15);
+            var inner = Polar(center, radius * 0.93, tickAngle);
+            var outer = Polar(center, radius * 0.99, tickAngle);
+            context.DrawLine(
+                new Pen(new SolidColorBrush(accent, index % 2 == 0 ? 0.30 : 0.14), 1),
+                inner,
+                outer);
+        }
+
+        // 拖尾：在主扇区后面叠三层逐渐变淡的扇区。
+        for (var layer = 3; layer >= 1; layer--)
+        {
+            DrawSweep(context, center, radius, _angle - (layer * 7), accent, 0.035 * layer);
+        }
+
+        DrawSweep(context, center, radius, _angle, accent, 0.15);
+
+        // 扫描线：外层柔光 + 内层亮线。
+        var lineEnd = Polar(center, radius, _angle);
+        context.DrawLine(
+            new Pen(new SolidColorBrush(accent, 0.22), 5),
+            center,
+            lineEnd);
+        context.DrawLine(
+            new Pen(new SolidColorBrush(accent, 0.9), 1.6),
+            center,
+            lineEnd);
+
         for (var index = 0; index < 12; index++)
         {
             var dotAngle = index * 30d;
             var distance = AngularDistance(dotAngle, _angle);
-            var alpha = distance < 70 ? 0.75 : 0.22;
+            var highlighted = distance < 70;
             var dot = Polar(center, radius * 0.78, dotAngle);
-            context.DrawEllipse(
-                new SolidColorBrush(accent, alpha),
-                null,
-                dot,
-                distance < 70 ? 2.6 : 1.8,
-                distance < 70 ? 2.6 : 1.8);
-        }
 
-        const double sweep = 52;
-        var geometry = new StreamGeometry();
-        using (var stream = geometry.Open())
-        {
-            stream.BeginFigure(center, isFilled: true);
-            const int steps = 20;
-            for (var step = 0; step <= steps; step++)
+            if (highlighted)
             {
-                var angle = _angle + (sweep * step / steps);
-                stream.LineTo(Polar(center, radius, angle));
+                context.DrawEllipse(
+                    new SolidColorBrush(accent, 0.14),
+                    null,
+                    dot,
+                    5.4,
+                    5.4);
             }
 
-            stream.EndFigure(isClosed: true);
+            context.DrawEllipse(
+                new SolidColorBrush(accent, highlighted ? 0.9 : 0.22),
+                null,
+                dot,
+                highlighted ? 2.7 : 1.8,
+                highlighted ? 2.7 : 1.8);
         }
 
-        context.DrawGeometry(new SolidColorBrush(accent, 0.10), null, geometry);
-        context.DrawLine(
-            new Pen(new SolidColorBrush(accent, 0.75), 1.5),
-            center,
-            Polar(center, radius, _angle));
+        // 反向旋转的轨道光点。
+        var orbit = Polar(center, radius * 0.86, -(_angle * 1.7));
+        context.DrawEllipse(new SolidColorBrush(accent, 0.16), null, orbit, 5, 5);
+        context.DrawEllipse(new SolidColorBrush(accent, 0.95), null, orbit, 2.2, 2.2);
 
         context.DrawEllipse(
-            new SolidColorBrush(accent, 0.12),
+            new SolidColorBrush(accent, 0.10),
             new Pen(new SolidColorBrush(accent, 0.42), 1),
             center,
             26,
@@ -135,16 +162,53 @@ public sealed class ScanRadarControl : Control
 
         var lensCenter = new Point(center.X - 3, center.Y - 3);
         var lensPen = new Pen(new SolidColorBrush(accent, 0.95), 2.2);
-        context.DrawEllipse(null, lensPen, lensCenter, 9, 9);
+        context.DrawEllipse(new SolidColorBrush(accent, 0.08), lensPen, lensCenter, 9, 9);
         context.DrawLine(
             new Pen(new SolidColorBrush(accent, 0.95), 2.6),
             new Point(lensCenter.X + 6.5, lensCenter.Y + 6.5),
             new Point(lensCenter.X + 15, lensCenter.Y + 15));
     }
 
+    private static void DrawSweep(
+        DrawingContext context,
+        Point center,
+        double radius,
+        double startAngle,
+        Color accent,
+        double alpha)
+    {
+        const double sweep = 52;
+        const int steps = 16;
+
+        var geometry = new StreamGeometry();
+        using (var stream = geometry.Open())
+        {
+            stream.BeginFigure(center, isFilled: true);
+            for (var step = 0; step <= steps; step++)
+            {
+                var angle = startAngle + (sweep * step / steps);
+                stream.LineTo(Polar(center, radius, angle));
+            }
+
+            stream.EndFigure(isClosed: true);
+        }
+
+        context.DrawGeometry(new SolidColorBrush(accent, alpha), null, geometry);
+    }
+
     private void OnTick(object? sender, EventArgs e)
     {
-        _angle = (_angle + 5) % 360;
+        if (!IsEffectivelyVisible)
+        {
+            return;
+        }
+
+        if (TopLevel.GetTopLevel(this) is WindowBase window && !window.IsActive)
+        {
+            return;
+        }
+
+        _angle = (_angle + 4) % 360;
         InvalidateVisual();
     }
 
@@ -162,7 +226,7 @@ public sealed class ScanRadarControl : Control
 
     private static double AngularDistance(double first, double second)
     {
-        var difference = Math.Abs((first - second + 540) % 360 - 180);
+        var difference = Math.Abs(((first - second + 540) % 360) - 180);
         return difference;
     }
 

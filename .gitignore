@@ -108,3 +108,6 @@ $RECYCLE.BIN/
 .omc/*
 !.omc/skills/
 !.omc/skills/**
+
+# ========== 设计预览 / 临时稿 ==========
+.superpowers/
