@@ -3,6 +3,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="using:BAWindowsTools.App.ViewModels"
+        xmlns:icons="using:BAWindowsTools.App.Icons"
         mc:Ignorable="d" d:DesignWidth="1180" d:DesignHeight="800"
         x:Class="BAWindowsTools.App.MainWindow"
         x:DataType="vm:MainWindowViewModel"
@@ -69,6 +70,32 @@
                 </StackPanel>
 
                 <StackPanel DockPanel.Dock="Bottom" Spacing="10" Margin="2,0">
+                    <Button Classes="nav-entry"
+                            Classes.active="{Binding IsQuarantineOpen}"
+                            Command="{Binding OpenQuarantinePageCommand}"
+                            HorizontalAlignment="Stretch">
+                        <Grid ColumnDefinitions="18,*" ColumnSpacing="10">
+                            <Path Data="{x:Static icons:AppIcons.Archive}"
+                                  Classes="nav-entry-icon"
+                                  Width="18"
+                                  Height="18"
+                                  Stretch="Uniform"
+                                  StrokeLineCap="Round"
+                                  StrokeJoin="Round"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                                <TextBlock Text="隔离区"
+                                           FontSize="12.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource SidebarTextBrush}" />
+                                <TextBlock Text="查看与恢复已隔离文件"
+                                           FontSize="10"
+                                           Foreground="{DynamicResource SidebarMutedBrush}"
+                                           TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Grid>
+                    </Button>
                     <Border Background="{DynamicResource SidebarHoverBrush}"
                             BorderBrush="{DynamicResource SidebarDividerBrush}"
                             BorderThickness="1"

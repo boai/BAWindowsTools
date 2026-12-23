@@ -1,0 +1,282 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:BAWindowsTools.App.ViewModels"
+             xmlns:icons="using:BAWindowsTools.App.Icons"
+             x:Class="BAWindowsTools.App.Views.QuarantineView"
+             x:DataType="vm:QuarantinePageViewModel">
+    <Grid Margin="32,28,32,36" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="16">
+        <StackPanel Grid.Row="0" Spacing="4">
+            <TextBlock Text="QUARANTINE · 隔离区" Classes="eyebrow" />
+            <TextBlock Text="隔离区" Classes="page-title" />
+            <TextBlock Text="清理或合并移入的文件暂存在这里，可恢复到原位置。文件在永久删除或过期清理前仍占用磁盘空间。"
+                       Classes="page-subtitle"
+                       MaxWidth="720"
+                       HorizontalAlignment="Left" />
+        </StackPanel>
+
+        <Border Grid.Row="1" Classes="card">
+            <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="8"
+                                VerticalAlignment="Center">
+                        <Button Classes="secondary"
+                                Command="{Binding RefreshCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <Path Data="{x:Static icons:AppIcons.Refresh}"
+                                      Width="15"
+                                      Height="15"
+                                      Stretch="Uniform"
+                                      Stroke="{DynamicResource TextSecondaryBrush}"
+                                      StrokeThickness="1.8"
+                                      StrokeLineCap="Round"
+                                      StrokeJoin="Round"
+                                      VerticalAlignment="Center" />
+                                <TextBlock Text="刷新" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="secondary"
+                                Command="{Binding RequestPurgeExpiredCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <Path Data="{x:Static icons:AppIcons.Trash}"
+                                      Width="15"
+                                      Height="15"
+                                      Stretch="Uniform"
+                                      Stroke="{DynamicResource DangerTextBrush}"
+                                      StrokeThickness="1.8"
+                                      StrokeLineCap="Round"
+                                      StrokeJoin="Round"
+                                      VerticalAlignment="Center" />
+                                <TextBlock Text="清理过期项" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="danger"
+                                Command="{Binding RequestClearAllCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <Path Data="{x:Static icons:AppIcons.Trash}"
+                                      Width="15"
+                                      Height="15"
+                                      Stretch="Uniform"
+                                      Stroke="{DynamicResource DangerTextBrush}"
+                                      StrokeThickness="1.8"
+                                      StrokeLineCap="Round"
+                                      StrokeJoin="Round"
+                                      VerticalAlignment="Center" />
+                                <TextBlock Text="清空全部" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                Spacing="1">
+                        <TextBlock Text="{Binding SummaryText}"
+                                   Classes="metric"
+                                   HorizontalAlignment="Right" />
+                        <TextBlock Text="已隔离（未释放空间）"
+                                   Classes="metric-label"
+                                   HorizontalAlignment="Right" />
+                    </StackPanel>
+                </Grid>
+
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="保留期限"
+                               Classes="muted"
+                               VerticalAlignment="Center" />
+                    <ComboBox ItemsSource="{Binding RetentionOptions}"
+                              SelectedItem="{Binding SelectedRetention, Mode=TwoWay}"
+                              MinWidth="96"
+                              VerticalAlignment="Center">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:QuarantineRetentionOption">
+                                <TextBlock Text="{Binding Label}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Text="{Binding RetentionHintText}"
+                               Classes="muted"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="7">
+                    <Ellipse Width="6"
+                             Height="6"
+                             Fill="{DynamicResource AccentBrush}"
+                             VerticalAlignment="Center"
+                             IsVisible="{Binding !IsBusy}" />
+                    <TextBlock Text="{Binding StatusText}" Classes="status" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Row="2"
+                Classes="card tight"
+                IsVisible="{Binding HasPendingConfirmation}"
+                Background="{DynamicResource DangerSoftBrush}"
+                BorderBrush="{DynamicResource DangerBorderBrush}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <TextBlock Text="{Binding ConfirmationText}"
+                           Foreground="{DynamicResource DangerTextBrush}"
+                           TextWrapping="Wrap"
+                           VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="8"
+                            VerticalAlignment="Center">
+                    <Button Content="确认永久删除"
+                            Classes="danger sm"
+                            Command="{Binding ConfirmCommand}" />
+                    <Button Content="取消"
+                            Classes="ghost sm"
+                            Command="{Binding CancelConfirmCommand}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="3"
+                Classes="list-card"
+                IsVisible="{Binding HasItems}">
+            <ListBox Classes="groups"
+                     ItemsSource="{Binding Items}"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     Padding="0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <VirtualizingStackPanel />
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:QuarantineItemViewModel">
+                        <Border Classes="list-row">
+                            <StackPanel Spacing="8">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                    <StackPanel Spacing="3">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Text="{Binding FileName}"
+                                                       FontSize="13"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Center" />
+                                            <Border Classes="chip accent">
+                                                <TextBlock Text="{Binding SourceModuleText}"
+                                                           Classes="chip-text accent" />
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding OriginalPath}"
+                                                   Classes="path"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1"
+                                                HorizontalAlignment="Right"
+                                                Spacing="3">
+                                        <TextBlock Text="{Binding SizeText}"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                                   HorizontalAlignment="Right" />
+                                        <TextBlock Text="{Binding QuarantinedAtLocalText}"
+                                                   Classes="muted"
+                                                   FontSize="11"
+                                                   HorizontalAlignment="Right" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <StackPanel Orientation="Horizontal"
+                                            Spacing="8"
+                                            HorizontalAlignment="Right">
+                                    <StackPanel Orientation="Horizontal"
+                                                Spacing="8"
+                                                IsVisible="{Binding !HasRestoreConflict}">
+                                        <Button Classes="secondary sm"
+                                                Command="{Binding $parent[UserControl].DataContext.RestoreCommand}"
+                                                CommandParameter="{Binding}">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <Path Data="{x:Static icons:AppIcons.Undo}"
+                                                      Width="13"
+                                                      Height="13"
+                                                      Stretch="Uniform"
+                                                      Stroke="{DynamicResource AccentTextBrush}"
+                                                      StrokeThickness="1.8"
+                                                      StrokeLineCap="Round"
+                                                      StrokeJoin="Round"
+                                                      VerticalAlignment="Center" />
+                                                <TextBlock Text="恢复" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Classes="danger sm"
+                                                Command="{Binding $parent[UserControl].DataContext.RequestDeleteCommand}"
+                                                CommandParameter="{Binding}">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <Path Data="{x:Static icons:AppIcons.Trash}"
+                                                      Width="13"
+                                                      Height="13"
+                                                      Stretch="Uniform"
+                                                      Stroke="{DynamicResource DangerTextBrush}"
+                                                      StrokeThickness="1.8"
+                                                      StrokeLineCap="Round"
+                                                      StrokeJoin="Round"
+                                                      VerticalAlignment="Center" />
+                                                <TextBlock Text="永久删除" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal"
+                                                Spacing="8"
+                                                IsVisible="{Binding HasRestoreConflict}">
+                                        <TextBlock Text="目标位置已有同名文件"
+                                                   FontSize="11"
+                                                   Foreground="{DynamicResource WarningTextBrush}"
+                                                   VerticalAlignment="Center" />
+                                        <Button Classes="primary sm"
+                                                Content="恢复并重命名"
+                                                Command="{Binding $parent[UserControl].DataContext.RestoreWithRenameCommand}"
+                                                CommandParameter="{Binding}" />
+                                        <Button Classes="ghost sm"
+                                                Content="放弃"
+                                                Command="{Binding $parent[UserControl].DataContext.DismissRestoreConflictCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+
+        <Border Grid.Row="3"
+                Classes="card"
+                IsVisible="{Binding ShowEmptyState}"
+                VerticalAlignment="Top">
+            <StackPanel Spacing="10"
+                        Margin="0,14"
+                        HorizontalAlignment="Center">
+                <Border Width="40"
+                        Height="40"
+                        CornerRadius="8"
+                        Background="{DynamicResource AccentSoftBrush}"
+                        HorizontalAlignment="Center">
+                    <Path Data="{x:Static icons:AppIcons.Archive}"
+                          Width="20"
+                          Height="20"
+                          Stretch="Uniform"
+                          Stroke="{DynamicResource AccentTextBrush}"
+                          StrokeThickness="1.6"
+                          StrokeLineCap="Round"
+                          StrokeJoin="Round"
+                          HorizontalAlignment="Center"
+                          VerticalAlignment="Center" />
+                </Border>
+                <TextBlock Text="隔离区是空的" Classes="empty-title" />
+                <TextBlock Text="清理或文件合并移入的文件会出现在这里，可随时恢复。"
+                           Classes="muted"
+                           TextWrapping="Wrap"
+                           TextAlignment="Center"
+                           MaxWidth="360" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

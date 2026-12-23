@@ -37,6 +37,9 @@
         <DataTemplate DataType="vm:AboutPageViewModel">
             <views:AboutView />
         </DataTemplate>
+        <DataTemplate DataType="vm:QuarantinePageViewModel">
+            <views:QuarantineView />
+        </DataTemplate>
     </Application.DataTemplates>
 
     <Application.Styles>

@@ -164,6 +164,10 @@ public partial class App : Application
 
             _ = debloatPage.RefreshCommand.ExecuteAsync(null);
             _ = diskPage.LoadVolumesCommand.ExecuteAsync(null);
+            _ = PurgeExpiredQuarantineAsync(
+                quarantine,
+                quarantinePreferences,
+                loggerFactory.Create("app.quarantine"));
 
             desktop.ShutdownRequested += (_, _) =>
             {
@@ -182,5 +186,25 @@ public partial class App : Application
         return OperatingSystem.IsWindows()
             ? new WindowsPlatformInfo()
             : new MacPlatformInfo();
+    }
+
+    private static async Task PurgeExpiredQuarantineAsync(
+        IQuarantineService quarantine,
+        QuarantinePreferences preferences,
+        IModuleLogger logger)
+    {
+        try
+        {
+            var days = await preferences.GetRetentionDaysAsync().ConfigureAwait(false);
+            var purged = await quarantine.PurgeAsync(DateTimeOffset.UtcNow.AddDays(-days)).ConfigureAwait(false);
+            if (purged > 0)
+            {
+                logger.Info($"Purged {purged} expired quarantine item(s) (retention {days} days).");
+            }
+        }
+        catch (Exception exception)
+        {
+            logger.Warn($"Quarantine startup purge failed: {exception.Message}");
+        }
     }
 }
