@@ -69,6 +69,7 @@ public partial class MainWindowViewModel : ObservableObject
 {
     private readonly IPageViewModelFactory _pageFactory;
     private readonly AboutPageViewModel _aboutPage;
+    private readonly QuarantinePageViewModel _quarantinePage;
 
     [ObservableProperty]
     private ModuleItemViewModel? selectedModule;
@@ -81,13 +82,16 @@ public partial class MainWindowViewModel : ObservableObject
         IPlatformInfo platform,
         string channelName,
         IPageViewModelFactory pageFactory,
-        AboutPageViewModel aboutPage)
+        AboutPageViewModel aboutPage,
+        QuarantinePageViewModel quarantinePage)
     {
         ArgumentNullException.ThrowIfNull(modules);
         ArgumentNullException.ThrowIfNull(platform);
         ArgumentException.ThrowIfNullOrWhiteSpace(channelName);
         _pageFactory = pageFactory ?? throw new ArgumentNullException(nameof(pageFactory));
         _aboutPage = aboutPage ?? throw new ArgumentNullException(nameof(aboutPage));
+        _quarantinePage = quarantinePage ?? throw new ArgumentNullException(nameof(quarantinePage));
+        OpenQuarantinePageCommand = new RelayCommand(OpenQuarantinePage);
 
         Modules = modules.Select(runtime => new ModuleItemViewModel(runtime)).ToArray();
         SelectedModule = Modules.FirstOrDefault();
@@ -106,11 +110,27 @@ public partial class MainWindowViewModel : ObservableObject
 
     public string VersionText => _aboutPage.VersionText;
 
+    public IRelayCommand OpenQuarantinePageCommand { get; }
+
+    public bool IsQuarantineOpen => ReferenceEquals(CurrentPage, _quarantinePage);
+
     [RelayCommand]
     private void OpenAboutPage()
     {
         SelectedModule = null;
         CurrentPage = _aboutPage;
+    }
+
+    private void OpenQuarantinePage()
+    {
+        SelectedModule = null;
+        CurrentPage = _quarantinePage;
+        _ = _quarantinePage.LoadAsync();
+    }
+
+    partial void OnCurrentPageChanged(object? value)
+    {
+        OnPropertyChanged(nameof(IsQuarantineOpen));
     }
 
     partial void OnSelectedModuleChanged(ModuleItemViewModel? value)

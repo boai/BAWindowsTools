@@ -2,6 +2,7 @@ using BAWindowsTools.App.Icons;
 using BAWindowsTools.App.Services;
 using BAWindowsTools.App.ViewModels;
 using BAWindowsTools.Core.Modules;
+using BAWindowsTools.Core.Quarantine;
 using BAWindowsTools.Core.Updates;
 using BAWindowsTools.Sdk;
 
@@ -23,7 +24,8 @@ public sealed class MainWindowViewModelTests
             new StubPlatform(),
             "完整版",
             new StubPageFactory(),
-            CreateAboutPage());
+            CreateAboutPage(),
+            CreateQuarantinePage());
 
         Assert.Equal(2, viewModel.Modules.Count);
         Assert.NotNull(viewModel.SelectedModule);
@@ -45,7 +47,7 @@ public sealed class MainWindowViewModelTests
         };
 
         var viewModel = new MainWindowViewModel(
-            modules, new StubPlatform(), "完整版", new StubPageFactory(), CreateAboutPage());
+            modules, new StubPlatform(), "完整版", new StubPageFactory(), CreateAboutPage(), CreateQuarantinePage());
 
         Assert.Equal(AppIcon.Spark, viewModel.Modules[0].Icon);
         Assert.Equal(AppIcon.Files, viewModel.Modules[1].Icon);
@@ -59,7 +61,8 @@ public sealed class MainWindowViewModelTests
             new StubPlatform(),
             "完整版",
             new StubPageFactory(),
-            CreateAboutPage());
+            CreateAboutPage(),
+            CreateQuarantinePage());
 
         Assert.Empty(viewModel.Modules);
         Assert.Null(viewModel.SelectedModule);
@@ -77,12 +80,65 @@ public sealed class MainWindowViewModelTests
             new StubPlatform(),
             "完整版",
             new StubPageFactory(),
-            aboutPage);
+            aboutPage,
+            CreateQuarantinePage());
 
         viewModel.OpenAboutPageCommand.Execute(null);
 
         Assert.Null(viewModel.SelectedModule);
         Assert.Same(aboutPage, viewModel.CurrentPage);
+    }
+
+    [Fact]
+    public void Open_quarantine_page_clears_selected_module_and_loads()
+    {
+        var modules = new[] { CreateRuntime("com.bawindowstools.cleaner", "清理") };
+        var service = new StubQuarantineService();
+        var quarantinePage = CreateQuarantinePage(service);
+        var viewModel = new MainWindowViewModel(
+            modules, new StubPlatform(), "完整版", new StubPageFactory(), CreateAboutPage(), quarantinePage);
+
+        viewModel.OpenQuarantinePageCommand.Execute(null);
+
+        Assert.Null(viewModel.SelectedModule);
+        Assert.Same(quarantinePage, viewModel.CurrentPage);
+        Assert.True(viewModel.IsQuarantineOpen);
+        Assert.Equal(1, service.ListCallCount);
+    }
+
+    [Fact]
+    public void Selecting_module_closes_quarantine_flag()
+    {
+        var modules = new[] { CreateRuntime("com.bawindowstools.cleaner", "清理") };
+        var viewModel = new MainWindowViewModel(
+            modules, new StubPlatform(), "完整版", new StubPageFactory(), CreateAboutPage(), CreateQuarantinePage());
+        viewModel.OpenQuarantinePageCommand.Execute(null);
+        Assert.True(viewModel.IsQuarantineOpen);
+
+        viewModel.SelectedModule = viewModel.Modules[0];
+
+        Assert.False(viewModel.IsQuarantineOpen);
+    }
+
+    [Fact]
+    public void Open_about_page_clears_quarantine_flag()
+    {
+        var modules = new[] { CreateRuntime("com.bawindowstools.cleaner", "清理") };
+        var viewModel = new MainWindowViewModel(
+            modules, new StubPlatform(), "完整版", new StubPageFactory(), CreateAboutPage(), CreateQuarantinePage());
+        viewModel.OpenQuarantinePageCommand.Execute(null);
+
+        viewModel.OpenAboutPageCommand.Execute(null);
+
+        Assert.False(viewModel.IsQuarantineOpen);
+        Assert.Null(viewModel.SelectedModule);
+    }
+
+    private static QuarantinePageViewModel CreateQuarantinePage(StubQuarantineService? service = null)
+    {
+        return new QuarantinePageViewModel(
+            service ?? new StubQuarantineService(),
+            new QuarantinePreferences(new StubModuleSettings()));
     }
 
     private static AboutPageViewModel CreateAboutPage()
@@ -185,5 +241,41 @@ public sealed class MainWindowViewModelTests
         public Version OsVersion => new(10, 0, 22621);
 
         public bool IsWindows => false;
+    }
+
+    private sealed class StubQuarantineService : IQuarantineService
+    {
+        public int ListCallCount { get; private set; }
+
+        public ValueTask<QuarantineItem> QuarantineAsync(string path, string moduleId, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
+
+        public ValueTask RestoreAsync(Guid id, CancellationToken cancellationToken = default)
+            => ValueTask.CompletedTask;
+
+        public ValueTask<string> RestoreAsync(Guid id, QuarantineRestoreMode mode, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
+
+        public ValueTask<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+            => ValueTask.FromResult(false);
+
+        public ValueTask<IReadOnlyList<QuarantineItem>> ListAsync(CancellationToken cancellationToken = default)
+        {
+            ListCallCount++;
+            IReadOnlyList<QuarantineItem> items = [];
+            return ValueTask.FromResult(items);
+        }
+
+        public ValueTask<int> PurgeAsync(DateTimeOffset olderThanUtc, CancellationToken cancellationToken = default)
+            => ValueTask.FromResult(0);
+    }
+
+    private sealed class StubModuleSettings : IModuleSettings
+    {
+        public ValueTask<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default)
+            => ValueTask.FromResult<T?>(default);
+
+        public ValueTask SetAsync<T>(string key, T value, CancellationToken cancellationToken = default)
+            => ValueTask.CompletedTask;
     }
 }

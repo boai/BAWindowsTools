@@ -136,6 +136,8 @@ public partial class App : Application
                 UserFolders.GetDownloadsDirectory());
 
             var pageFactory = new PageViewModelFactory(cleanerPage, debloatPage, filesPage, diskPage);
+            var quarantinePreferences = new QuarantinePreferences(settingsFactory.Create("app.quarantine"));
+            var quarantinePage = new QuarantinePageViewModel(quarantine, quarantinePreferences);
 
             IModule[] modules =
             [
@@ -154,7 +156,7 @@ public partial class App : Application
             var channelName = channel == ModuleChannel.Full ? "完整版" : "Store 版";
             desktop.MainWindow = new MainWindow
             {
-                DataContext = new MainWindowViewModel(host.Modules, platform, channelName, pageFactory, aboutPage)
+                DataContext = new MainWindowViewModel(host.Modules, platform, channelName, pageFactory, aboutPage, quarantinePage)
             };
             desktop.MainWindow.Show();
             desktop.MainWindow.Activate();
