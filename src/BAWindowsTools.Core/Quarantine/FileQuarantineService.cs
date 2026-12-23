@@ -35,7 +35,7 @@ public sealed class FileQuarantineService : IQuarantineService
         }
 
         var id = Guid.NewGuid();
-        var itemDirectory = Path.Combine(QuarantineRoot, id.ToString("N"));
+        var itemDirectory = GetItemDirectory(id);
         Directory.CreateDirectory(itemDirectory);
 
         var destination = Path.Combine(itemDirectory, Path.GetFileName(path));
@@ -57,6 +57,14 @@ public sealed class FileQuarantineService : IQuarantineService
 
     public async ValueTask RestoreAsync(Guid id, CancellationToken cancellationToken = default)
     {
+        await RestoreAsync(id, QuarantineRestoreMode.FailIfExists, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async ValueTask<string> RestoreAsync(
+        Guid id,
+        QuarantineRestoreMode mode,
+        CancellationToken cancellationToken = default)
+    {
         var item = await ReadItemAsync(id, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException($"Quarantine item {id} was not found.");
 
@@ -66,9 +74,17 @@ public sealed class FileQuarantineService : IQuarantineService
             Directory.CreateDirectory(originalDirectory);
         }
 
-        if (File.Exists(item.OriginalPath))
+        var destination = item.OriginalPath;
+        if (PathOccupied(destination))
         {
-            throw new IOException($"Restore target already exists: {item.OriginalPath}");
+            if (mode == QuarantineRestoreMode.Rename)
+            {
+                destination = FindAvailableRestorePath(destination);
+            }
+            else
+            {
+                throw new QuarantineRestoreConflictException(destination);
+            }
         }
 
         if (!File.Exists(item.QuarantinedPath))
@@ -76,13 +92,29 @@ public sealed class FileQuarantineService : IQuarantineService
             throw new FileNotFoundException("Quarantined file was not found.", item.QuarantinedPath);
         }
 
-        MoveOrCopy(item.QuarantinedPath, item.OriginalPath);
+        MoveOrCopy(item.QuarantinedPath, destination);
 
-        var itemDirectory = Path.GetDirectoryName(item.QuarantinedPath);
-        if (!string.IsNullOrEmpty(itemDirectory) && Directory.Exists(itemDirectory))
+        var itemDirectory = GetItemDirectory(id);
+        if (Directory.Exists(itemDirectory))
         {
             Directory.Delete(itemDirectory, recursive: true);
         }
+
+        return destination;
+    }
+
+    public ValueTask<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var itemDirectory = GetItemDirectory(id);
+        if (!Directory.Exists(itemDirectory))
+        {
+            return ValueTask.FromResult(false);
+        }
+
+        Directory.Delete(itemDirectory, recursive: true);
+        return ValueTask.FromResult(true);
     }
 
     public async ValueTask<IReadOnlyList<QuarantineItem>> ListAsync(
@@ -118,34 +150,62 @@ public sealed class FileQuarantineService : IQuarantineService
         DateTimeOffset olderThanUtc,
         CancellationToken cancellationToken = default)
     {
-        var items = await ListAsync(cancellationToken).ConfigureAwait(false);
+        if (!Directory.Exists(QuarantineRoot))
+        {
+            return 0;
+        }
+
         var purged = 0;
 
-        foreach (var item in items)
+        foreach (var directory in Directory.EnumerateDirectories(QuarantineRoot))
         {
-            if (item.QuarantinedAtUtc >= olderThanUtc)
+            var manifestPath = Path.Combine(directory, ManifestFileName);
+            var item = await ReadManifestAsync(manifestPath, cancellationToken).ConfigureAwait(false);
+            if (item is null || item.QuarantinedAtUtc >= olderThanUtc)
             {
                 continue;
             }
 
-            var itemDirectory = Path.GetDirectoryName(item.QuarantinedPath);
-            if (!string.IsNullOrEmpty(itemDirectory) && Directory.Exists(itemDirectory))
-            {
-                Directory.Delete(itemDirectory, recursive: true);
-                purged++;
-            }
+            Directory.Delete(directory, recursive: true);
+            purged++;
         }
 
         return purged;
     }
 
-    private async ValueTask<QuarantineItem?> ReadItemAsync(Guid id, CancellationToken cancellationToken)
-    {
-        var manifestPath = Path.Combine(
-            QuarantineRoot,
-            id.ToString("N"),
-            ManifestFileName);
+    private string GetItemDirectory(Guid id) => Path.Combine(QuarantineRoot, id.ToString("N"));
 
+    private static bool PathOccupied(string path) => File.Exists(path) || Directory.Exists(path);
+
+    private static string FindAvailableRestorePath(string originalPath)
+    {
+        var directory = Path.GetDirectoryName(originalPath) ?? string.Empty;
+        var name = Path.GetFileNameWithoutExtension(originalPath);
+        var extension = Path.GetExtension(originalPath);
+
+        var index = 1;
+        while (true)
+        {
+            var candidate = Path.Combine(directory, $"{name} ({index}){extension}");
+            if (!PathOccupied(candidate))
+            {
+                return candidate;
+            }
+
+            index++;
+        }
+    }
+
+    private ValueTask<QuarantineItem?> ReadItemAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var manifestPath = Path.Combine(GetItemDirectory(id), ManifestFileName);
+        return ReadManifestAsync(manifestPath, cancellationToken);
+    }
+
+    private static async ValueTask<QuarantineItem?> ReadManifestAsync(
+        string manifestPath,
+        CancellationToken cancellationToken)
+    {
         if (!File.Exists(manifestPath))
         {
             return null;
