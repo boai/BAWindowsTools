@@ -23,7 +23,8 @@ public enum AppIcon
     Grid,
     Check,
     ChevronDown,
-    Close
+    Close,
+    Archive
 }
 
 /// <summary>
@@ -93,7 +94,11 @@ public static class AppIcons
             "M4 13.5 H10.5 V20 H4 Z M13.5 13.5 H20 V20 H13.5 Z"),
         [AppIcon.Check] = Create("M5 12.5 L9.2 16.5 L19 7"),
         [AppIcon.ChevronDown] = Create("M7 10 L12 15 L17 10"),
-        [AppIcon.Close] = Create("M6 6 L18 18 M18 6 L6 18")
+        [AppIcon.Close] = Create("M6 6 L18 18 M18 6 L6 18"),
+        [AppIcon.Archive] = Create(
+            "M4 7.5 A1.5 1.5 0 0 1 5.5 6 H18.5 A1.5 1.5 0 0 1 20 7.5 V9.5 A1 1 0 0 1 19 10.5 H5 A1 1 0 0 1 4 9.5 Z " +
+            "M5.5 10.5 V18 A1.5 1.5 0 0 0 7 19.5 H17 A1.5 1.5 0 0 0 18.5 18 V10.5 " +
+            "M9.5 14 H14.5")
     };
 
     public static Geometry Spark => Get(AppIcon.Spark);
@@ -135,6 +140,8 @@ public static class AppIcons
     public static Geometry ChevronDown => Get(AppIcon.ChevronDown);
 
     public static Geometry Close => Get(AppIcon.Close);
+
+    public static Geometry Archive => Get(AppIcon.Archive);
 
     public static Geometry Get(AppIcon icon) => Geometries[icon].Value;
 
