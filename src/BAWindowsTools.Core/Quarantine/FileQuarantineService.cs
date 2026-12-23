@@ -157,7 +157,7 @@ public sealed class FileQuarantineService : IQuarantineService
 
         var purged = 0;
 
-        foreach (var directory in Directory.EnumerateDirectories(QuarantineRoot))
+        foreach (var directory in Directory.EnumerateDirectories(QuarantineRoot).ToArray())
         {
             var manifestPath = Path.Combine(directory, ManifestFileName);
             var item = await ReadManifestAsync(manifestPath, cancellationToken).ConfigureAwait(false);

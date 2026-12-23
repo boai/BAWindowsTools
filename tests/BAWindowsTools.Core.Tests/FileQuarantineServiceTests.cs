@@ -232,6 +232,37 @@ public sealed class FileQuarantineServiceTests
     }
 
     [Fact]
+    public async Task Purge_with_max_cutoff_removes_three_items()
+    {
+        var root = CreateTempDirectory();
+        try
+        {
+            var quarantineRoot = Path.Combine(root, "quarantine");
+            var service = new FileQuarantineService(quarantineRoot);
+            var items = new List<QuarantineItem>();
+            foreach (var fileName in new[] { "one.txt", "two.txt", "three.txt" })
+            {
+                var sourcePath = Path.Combine(root, fileName);
+                await File.WriteAllTextAsync(sourcePath, "payload");
+                items.Add(await service.QuarantineAsync(sourcePath, "com.bawindowstools.cleaner"));
+            }
+
+            var purged = await service.PurgeAsync(DateTimeOffset.MaxValue);
+
+            Assert.Equal(3, purged);
+            Assert.Empty(await service.ListAsync());
+            foreach (var item in items)
+            {
+                Assert.False(Directory.Exists(Path.GetDirectoryName(item.QuarantinedPath)!));
+            }
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task Purge_does_not_follow_manifest_path_outside_quarantine_root()
     {
         var root = CreateTempDirectory();

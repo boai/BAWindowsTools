@@ -297,6 +297,15 @@ public sealed partial class QuarantinePageViewModel : ObservableObject
         }
         catch (Exception exception)
         {
+            try
+            {
+                await LoadCoreAsync();
+            }
+            catch
+            {
+                // 刷新失败不覆盖原始恢复错误。
+            }
+
             StatusText = $"恢复失败：{exception.Message}";
         }
     }
@@ -316,6 +325,15 @@ public sealed partial class QuarantinePageViewModel : ObservableObject
         }
         catch (Exception exception)
         {
+            try
+            {
+                await LoadCoreAsync();
+            }
+            catch
+            {
+                // 刷新失败不覆盖原始恢复错误。
+            }
+
             StatusText = $"恢复失败：{exception.Message}";
         }
     }

@@ -105,8 +105,27 @@ public sealed class QuarantinePageViewModelTests
 
         await viewModel.RestoreCommand.ExecuteAsync(viewModel.Items[0]);
 
+        Assert.Equal(2, service.ListCallCount);
         Assert.Single(viewModel.Items);
         Assert.False(viewModel.Items[0].HasRestoreConflict);
+        Assert.StartsWith("恢复失败：", viewModel.StatusText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Restore_with_rename_failure_reloads_and_reports_error()
+    {
+        var service = new FakeQuarantineService();
+        var item = CreateItem("com.bawindowstools.cleaner", Path.Combine("temp", "cache.dat"), 1024, DateTimeOffset.UtcNow);
+        service.Items.Add(item);
+        service.RestoreWithRenameException = new IOException("access denied");
+        var viewModel = CreatePage(service);
+        await viewModel.LoadAsync();
+        Assert.Equal(1, service.ListCallCount);
+
+        await viewModel.RestoreWithRenameCommand.ExecuteAsync(viewModel.Items[0]);
+
+        Assert.Equal(2, service.ListCallCount);
+        Assert.Single(viewModel.Items);
         Assert.StartsWith("恢复失败：", viewModel.StatusText, StringComparison.Ordinal);
     }
 
