@@ -329,6 +329,10 @@
     <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
     <Setter Property="BoxShadow" Value="inset 0 1 0 0 #59FFFFFF" />
   </Style>
+  <Style Selector="Button.nav-entry:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="BorderThickness" Value="3,0,0,0" />
+  </Style>
 
   <Style Selector="Path.nav-entry-icon">
     <Setter Property="Stroke" Value="{DynamicResource SidebarMutedBrush}" />

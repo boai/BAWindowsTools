@@ -46,7 +46,7 @@ public sealed class QuarantinePageViewModelTests
     }
 
     [Fact]
-    public async Task Load_failure_shows_error_and_empty_state()
+    public async Task Load_failure_shows_error_without_empty_state()
     {
         var service = new FakeQuarantineService { ListException = new IOException("disk gone") };
         var viewModel = CreatePage(service);
@@ -54,8 +54,44 @@ public sealed class QuarantinePageViewModelTests
         await viewModel.LoadAsync();
 
         Assert.Empty(viewModel.Items);
-        Assert.True(viewModel.ShowEmptyState);
+        Assert.True(viewModel.HasLoadError);
+        Assert.False(viewModel.ShowEmptyState);
         Assert.StartsWith("读取隔离区失败：", viewModel.StatusText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Load_failure_after_success_clears_items_and_sets_error_state()
+    {
+        var service = new FakeQuarantineService();
+        service.Items.Add(CreateItem("com.bawindowstools.cleaner", Path.Combine("temp", "cache.dat"), 1024, DateTimeOffset.UtcNow));
+        var viewModel = CreatePage(service);
+        await viewModel.LoadAsync();
+        Assert.Single(viewModel.Items);
+
+        service.ListException = new IOException("disk gone");
+        await viewModel.LoadAsync();
+
+        Assert.Empty(viewModel.Items);
+        Assert.False(viewModel.HasItems);
+        Assert.True(viewModel.HasLoadError);
+        Assert.False(viewModel.ShowEmptyState);
+        Assert.StartsWith("读取隔离区失败：", viewModel.StatusText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Successful_load_clears_previous_error()
+    {
+        var service = new FakeQuarantineService { ListException = new IOException("disk gone") };
+        var viewModel = CreatePage(service);
+        await viewModel.LoadAsync();
+        Assert.True(viewModel.HasLoadError);
+
+        service.ListException = null;
+        await viewModel.LoadAsync();
+
+        Assert.False(viewModel.HasLoadError);
+        Assert.True(viewModel.ShowEmptyState);
+        Assert.Equal("隔离区为空。", viewModel.StatusText);
     }
 
     [Fact]
@@ -148,6 +184,76 @@ public sealed class QuarantinePageViewModelTests
     }
 
     [Fact]
+    public async Task Restore_conflict_clears_previous_row_conflict_flag()
+    {
+        var service = new FakeQuarantineService();
+        var first = CreateItem("com.bawindowstools.cleaner", Path.Combine("temp", "a.dat"), 1024, DateTimeOffset.UtcNow.AddMinutes(-1));
+        var second = CreateItem("com.bawindowstools.files", Path.Combine("photos", "b.jpg"), 2048, DateTimeOffset.UtcNow);
+        service.Items.Add(first);
+        service.Items.Add(second);
+        service.RestoreException = new QuarantineRestoreConflictException("target exists");
+        var viewModel = CreatePage(service);
+        await viewModel.LoadAsync();
+        var firstRow = viewModel.Items.Single(row => row.Id == first.Id);
+        var secondRow = viewModel.Items.Single(row => row.Id == second.Id);
+
+        await viewModel.RestoreCommand.ExecuteAsync(firstRow);
+        Assert.True(firstRow.HasRestoreConflict);
+
+        await viewModel.RestoreCommand.ExecuteAsync(secondRow);
+        Assert.False(firstRow.HasRestoreConflict);
+        Assert.True(secondRow.HasRestoreConflict);
+    }
+
+    [Fact]
+    public async Task Restore_sets_busy_and_disables_commands_while_running()
+    {
+        var service = new FakeQuarantineService();
+        service.Items.Add(CreateItem("com.bawindowstools.cleaner", Path.Combine("temp", "cache.dat"), 1024, DateTimeOffset.UtcNow));
+        var viewModel = CreatePage(service);
+        await viewModel.LoadAsync();
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        service.RestoreGate = gate;
+
+        var restoreTask = viewModel.RestoreCommand.ExecuteAsync(viewModel.Items[0]);
+
+        Assert.True(viewModel.IsBusy);
+        Assert.False(viewModel.RefreshCommand.CanExecute(null));
+        Assert.False(viewModel.RequestClearAllCommand.CanExecute(null));
+        Assert.False(viewModel.RestoreCommand.CanExecute(viewModel.Items[0]));
+
+        gate.SetResult();
+        await restoreTask;
+
+        Assert.False(viewModel.IsBusy);
+        Assert.Empty(viewModel.Items);
+        Assert.True(viewModel.RefreshCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Restore_with_rename_sets_busy_while_running()
+    {
+        var service = new FakeQuarantineService();
+        service.Items.Add(CreateItem("com.bawindowstools.cleaner", Path.Combine("temp", "cache.dat"), 1024, DateTimeOffset.UtcNow));
+        var viewModel = CreatePage(service);
+        await viewModel.LoadAsync();
+        viewModel.Items[0].HasRestoreConflict = true;
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        service.RestoreGate = gate;
+
+        var restoreTask = viewModel.RestoreWithRenameCommand.ExecuteAsync(viewModel.Items[0]);
+
+        Assert.True(viewModel.IsBusy);
+        Assert.False(viewModel.RefreshCommand.CanExecute(null));
+
+        gate.SetResult();
+        await restoreTask;
+
+        Assert.False(viewModel.IsBusy);
+        Assert.Empty(viewModel.Items);
+    }
+
+    [Fact]
     public async Task Dismiss_restore_conflict_clears_flag()
     {
         var service = new FakeQuarantineService();
@@ -229,8 +335,47 @@ public sealed class QuarantinePageViewModelTests
 
         await viewModel.ConfirmCommand.ExecuteAsync(null);
 
+        Assert.Equal(2, service.ListCallCount);
+        Assert.Single(viewModel.Items);
         Assert.StartsWith("永久删除失败：", viewModel.StatusText, StringComparison.Ordinal);
         Assert.False(viewModel.HasPendingConfirmation);
+    }
+
+    [Fact]
+    public async Task Confirm_purge_failure_reports_error_and_clears_confirmation()
+    {
+        var service = new FakeQuarantineService();
+        service.Items.Add(CreateItem("com.bawindowstools.cleaner", Path.Combine("temp", "cache.dat"), 1024, DateTimeOffset.UtcNow));
+        var viewModel = CreatePage(service);
+        await viewModel.LoadAsync();
+        viewModel.RequestClearAllCommand.Execute(null);
+        service.PurgeException = new IOException("purge failed");
+
+        await viewModel.ConfirmCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, service.ListCallCount);
+        Assert.Single(viewModel.Items);
+        Assert.StartsWith("永久删除失败：", viewModel.StatusText, StringComparison.Ordinal);
+        Assert.False(viewModel.HasPendingConfirmation);
+    }
+
+    [Fact]
+    public async Task Purge_success_with_reload_failure_reports_deletion_and_refresh_failure()
+    {
+        var service = new FakeQuarantineService();
+        service.Items.Add(CreateItem("com.bawindowstools.cleaner", Path.Combine("temp", "a.dat"), 1024, DateTimeOffset.UtcNow));
+        service.Items.Add(CreateItem("com.bawindowstools.files", Path.Combine("photos", "b.jpg"), 2048, DateTimeOffset.UtcNow));
+        var viewModel = CreatePage(service);
+        await viewModel.LoadAsync();
+        viewModel.RequestClearAllCommand.Execute(null);
+        service.NextListException = new IOException("refresh failed");
+
+        await viewModel.ConfirmCommand.ExecuteAsync(null);
+
+        Assert.Empty(service.Items);
+        Assert.Equal("已永久删除 2 个项目，但刷新列表失败：refresh failed", viewModel.StatusText);
+        Assert.False(viewModel.IsBusy);
+        Assert.Equal(2, viewModel.Items.Count);
     }
 
     [Fact]
@@ -287,6 +432,26 @@ public sealed class QuarantinePageViewModelTests
 
         Assert.False(viewModel.HasExpiredItems);
         Assert.False(viewModel.RequestPurgeExpiredCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Retention_change_recomputes_expired_items_and_command()
+    {
+        var service = new FakeQuarantineService();
+        service.Items.Add(CreateItem(
+            "com.bawindowstools.cleaner",
+            Path.Combine("temp", "ten-days.dat"),
+            1024,
+            DateTimeOffset.UtcNow.AddDays(-10)));
+        var viewModel = CreatePage(service);
+        await viewModel.LoadAsync();
+        Assert.False(viewModel.HasExpiredItems);
+        Assert.False(viewModel.RequestPurgeExpiredCommand.CanExecute(null));
+
+        viewModel.SelectedRetention = viewModel.RetentionOptions.Single(o => o.Days == 7);
+
+        Assert.True(viewModel.HasExpiredItems);
+        Assert.True(viewModel.RequestPurgeExpiredCommand.CanExecute(null));
     }
 
     [Fact]
@@ -366,6 +531,8 @@ public sealed class QuarantinePageViewModelTests
         public Exception? PurgeException { get; set; }
         public string? RenamedPath { get; set; }
         public bool DeleteResult { get; set; } = true;
+        public Exception? NextListException { get; set; }
+        public TaskCompletionSource? RestoreGate { get; set; }
         public int ListCallCount { get; private set; }
 
         public ValueTask<QuarantineItem> QuarantineAsync(string path, string moduleId, CancellationToken cancellationToken = default)
@@ -379,8 +546,7 @@ public sealed class QuarantinePageViewModelTests
                 throw RestoreException;
             }
 
-            Items.RemoveAll(item => item.Id == id);
-            return ValueTask.CompletedTask;
+            return AwaitRestoreAsync(id);
         }
 
         public ValueTask<string> RestoreAsync(Guid id, QuarantineRestoreMode mode, CancellationToken cancellationToken = default)
@@ -391,8 +557,28 @@ public sealed class QuarantinePageViewModelTests
                 throw RestoreWithRenameException;
             }
 
+            return AwaitRenameAsync(id);
+        }
+
+        private async ValueTask AwaitRestoreAsync(Guid id)
+        {
+            if (RestoreGate is { } gate)
+            {
+                await gate.Task;
+            }
+
             Items.RemoveAll(item => item.Id == id);
-            return ValueTask.FromResult(RenamedPath ?? $"/restored/{id:N}");
+        }
+
+        private async ValueTask<string> AwaitRenameAsync(Guid id)
+        {
+            if (RestoreGate is { } gate)
+            {
+                await gate.Task;
+            }
+
+            Items.RemoveAll(item => item.Id == id);
+            return RenamedPath ?? $"/restored/{id:N}";
         }
 
         public ValueTask<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
@@ -415,6 +601,12 @@ public sealed class QuarantinePageViewModelTests
         public ValueTask<IReadOnlyList<QuarantineItem>> ListAsync(CancellationToken cancellationToken = default)
         {
             ListCallCount++;
+            if (NextListException is { } nextException)
+            {
+                NextListException = null;
+                throw nextException;
+            }
+
             if (ListException is not null)
             {
                 throw ListException;

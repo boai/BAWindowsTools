@@ -81,6 +81,9 @@ public sealed partial class QuarantinePageViewModel : ObservableObject
     private bool hasItems;
 
     [ObservableProperty]
+    private bool hasLoadError;
+
+    [ObservableProperty]
     private string? confirmationText;
 
     [ObservableProperty]
@@ -132,7 +135,7 @@ public sealed partial class QuarantinePageViewModel : ObservableObject
     public bool HasExpiredItems =>
         Items.Any(item => item.Item.QuarantinedAtUtc < DateTimeOffset.UtcNow.AddDays(-RetentionDays));
 
-    public bool ShowEmptyState => !IsBusy && !HasItems;
+    public bool ShowEmptyState => !IsBusy && !HasItems && !HasLoadError;
 
     private int RetentionDays => SelectedRetention?.Days ?? QuarantinePreferences.DefaultRetentionDays;
 
@@ -151,6 +154,7 @@ public sealed partial class QuarantinePageViewModel : ObservableObject
         }
         catch (Exception exception)
         {
+            HasLoadError = true;
             Items.Clear();
             HasItems = false;
             SummaryText = "暂无隔离项目";
@@ -170,6 +174,11 @@ public sealed partial class QuarantinePageViewModel : ObservableObject
     }
 
     partial void OnHasItemsChanged(bool value)
+    {
+        NotifyCommands();
+    }
+
+    partial void OnHasLoadErrorChanged(bool value)
     {
         NotifyCommands();
     }
@@ -237,14 +246,15 @@ public sealed partial class QuarantinePageViewModel : ObservableObject
     private async Task LoadCoreAsync()
     {
         CancelConfirm();
-        Items.Clear();
-
         var items = await _quarantine.ListAsync();
+
+        Items.Clear();
         foreach (var item in items)
         {
             Items.Add(new QuarantineItemViewModel(item));
         }
 
+        HasLoadError = false;
         HasItems = Items.Count > 0;
         SummaryText = HasItems
             ? $"{Items.Count:N0} 个项目 · {ByteFormatter.Format(Items.Sum(item => item.Item.SizeBytes))}"
@@ -274,11 +284,12 @@ public sealed partial class QuarantinePageViewModel : ObservableObject
 
     private async Task RestoreAsync(QuarantineItemViewModel? item)
     {
-        if (item is null)
+        if (item is null || IsBusy)
         {
             return;
         }
 
+        IsBusy = true;
         try
         {
             await _quarantine.RestoreAsync(item.Id);
@@ -308,15 +319,21 @@ public sealed partial class QuarantinePageViewModel : ObservableObject
 
             StatusText = $"恢复失败：{exception.Message}";
         }
+        finally
+        {
+            IsBusy = false;
+            NotifyCommands();
+        }
     }
 
     private async Task RestoreWithRenameAsync(QuarantineItemViewModel? item)
     {
-        if (item is null)
+        if (item is null || IsBusy)
         {
             return;
         }
 
+        IsBusy = true;
         try
         {
             var restoredPath = await _quarantine.RestoreAsync(item.Id, QuarantineRestoreMode.Rename);
@@ -335,6 +352,11 @@ public sealed partial class QuarantinePageViewModel : ObservableObject
             }
 
             StatusText = $"恢复失败：{exception.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
+            NotifyCommands();
         }
     }
 
@@ -414,8 +436,15 @@ public sealed partial class QuarantinePageViewModel : ObservableObject
                     }
                     else
                     {
-                        await LoadCoreAsync();
-                        StatusText = "该项目已不存在，列表已刷新。";
+                        try
+                        {
+                            await LoadCoreAsync();
+                            StatusText = "该项目已不存在，列表已刷新。";
+                        }
+                        catch (Exception exception)
+                        {
+                            StatusText = $"该项目已不存在，但刷新列表失败：{exception.Message}";
+                        }
                     }
 
                     break;
@@ -423,16 +452,14 @@ public sealed partial class QuarantinePageViewModel : ObservableObject
                 case PendingKind.PurgeExpired:
                 {
                     var purged = await _quarantine.PurgeAsync(DateTimeOffset.UtcNow.AddDays(-RetentionDays));
-                    await LoadCoreAsync();
-                    StatusText = $"已永久删除 {purged:N0} 个过期项目。";
+                    await ReloadAfterPurgeAsync($"已永久删除 {purged:N0} 个过期项目。");
                     break;
                 }
 
                 case PendingKind.ClearAll:
                 {
                     var purged = await _quarantine.PurgeAsync(DateTimeOffset.MaxValue);
-                    await LoadCoreAsync();
-                    StatusText = $"已永久删除 {purged:N0} 个项目。";
+                    await ReloadAfterPurgeAsync($"已永久删除 {purged:N0} 个项目。");
                     break;
                 }
             }
@@ -454,6 +481,19 @@ public sealed partial class QuarantinePageViewModel : ObservableObject
         {
             IsBusy = false;
             NotifyCommands();
+        }
+    }
+
+    private async Task ReloadAfterPurgeAsync(string successStatus)
+    {
+        try
+        {
+            await LoadCoreAsync();
+            StatusText = successStatus;
+        }
+        catch (Exception exception)
+        {
+            StatusText = $"{successStatus.TrimEnd('。')}，但刷新列表失败：{exception.Message}";
         }
     }
 
